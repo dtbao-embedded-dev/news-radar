@@ -80,6 +80,10 @@ start, so a fresh volume never answers 404 "model not found". It publishes no
 port. It is deliberately not watchtower-labelled, because a runtime upgrade can
 move the vectors the threshold was measured against. See [[deployment-homelab]].
 
+Live on the homelab since 2026-10-08 17:34 (v0.3.0). A probe from inside the
+crawl container through the compose network gave 0.860 for the measured pair in
+0.07 s. A successful call logs nothing; only failure is logged. 🟢
+
 The homelab cannot reach the DGX (`172.16.0.194`), so the model has to run on
 the homelab itself.
 

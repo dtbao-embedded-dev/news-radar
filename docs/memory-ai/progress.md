@@ -9,7 +9,7 @@ updated: 2026-10-08
 
 ## What works
 
-### Messages cluster on headline meaning (2026-10-08, unreleased)
+### Messages cluster on headline meaning (2026-10-08, v0.3.0, live)
 
 Word overlap joined 2 pairs among the 145 stories pushed on 2026-10-07, a day
 with seven write-ups of one ChatGPT launch, five of one teen-safety report and

@@ -19,7 +19,7 @@ _Generated 2026-10-08 - 21 durable doc(s)._
 
 ## What works
 
-### Messages cluster on headline meaning (2026-10-08, unreleased)
+### Messages cluster on headline meaning (2026-10-08, v0.3.0, live)
 
 Word overlap joined 2 pairs among the 145 stories pushed on 2026-10-07, a day
 with seven write-ups of one ChatGPT launch, five of one teen-safety report and
@@ -1198,13 +1198,18 @@ the ops layer and the summary - and the whole thing is reachable at
 
 ## Current focus
 
-**Headline vectors for clustering - built, unreleased, not deployed
-(2026-10-08).** `similar.py` + `similar.*` config + a compose `ollama` sidecar
-(profile `similar`, `all-minilm`). Replayed on the live store: 143 -> 125
-messages on 10-07, and Ollama on the homelab gave the same counts as the offline
-measurement. Next: `--profile similar up -d` on the homelab, set
-`similar.enabled: true` in its `config.yaml`, and watch for a `similar: no
-vectors` warning. See [[similar]].
+**Headline vectors for clustering - v0.3.0, live on the homelab since
+2026-10-08 17:34.** `similar.py` + `similar.*` config + a compose `ollama`
+sidecar (profile `similar`, `all-minilm`). Replayed on the live store: 143 -> 125
+messages on 10-07. Deployed by hand: compose re-fetched from the `v0.3.0` tag,
+`similar` block appended to the homelab `config.yaml` with `enabled: true`
+(backups `*.bak-20261008173428`), `--profile autoupdate --profile similar up
+-d`. The first cycle ran clean (`3016 raw item(s) in 33.9s`, no warning) and
+`--check` reports the config up to date. A probe from inside the crawl container
+got the measured 0.860 for the Meta/Microsoft pair in 0.07 s; the sidecar uses
+115 MiB. **Watch:** a successful embedding logs nothing, so the only signal is
+the *absence* of `similar: no vectors` - an INFO line with the vector count
+would make it visible. See [[similar]].
 
 **AI KEEP/DROP screening - dry-run only, nothing built (2026-10-08).** The
 OpenRouter account is on the **50 requests/day** free tier, and the summary
@@ -2455,7 +2460,7 @@ write HTML into a directory.
 | `news-radar` | `ghcr.io/dtbao-embedded-dev/news-radar:${NEWS_RADAR_VERSION:-latest}`, or built from the repo `Dockerfile` | Crawl loop: fetch, filter, rank, store, render, notify | none |
 | `caddy` | `caddy:2-alpine` | Serves `/srv` (the `output/` volume) as static files | `8080` inside the network; published on the host as `NEWS_RADAR_HTTP_PORT`, default `8088` |
 | `watchtower` | `containrrr/watchtower:1.7.1` | Polls GHCR and recreates `news-radar` on a newer `:latest`. Behind the `autoupdate` compose profile | none |
-| `ollama` | `ollama/ollama:0.34.2` | `/v1/embeddings` for `similar.*`; pulls `all-minilm` on start into the `ollama_models` volume. Behind the `similar` profile, not watchtower-labelled (a runtime upgrade can move the vectors the threshold was measured on). Not yet started on the homelab | none - compose network only |
+| `ollama` | `ollama/ollama:0.34.2` | `/v1/embeddings` for `similar.*`; pulls `all-minilm` on start into the `ollama_models` volume. Behind the `similar` profile, not watchtower-labelled (a runtime upgrade can move the vectors the threshold was measured on). Running on the homelab since 2026-10-08 (v0.3.0), 115 MiB | none - compose network only |
 
 **The crawl service carries both `image:` and `build:`, deliberately.** Compose
 builds only when the image is absent locally, so a checkout compiles what it is
@@ -4657,6 +4662,10 @@ The compose `ollama` service (profile `similar`, image pinned to `0.34.2`,
 start, so a fresh volume never answers 404 "model not found". It publishes no
 port. It is deliberately not watchtower-labelled, because a runtime upgrade can
 move the vectors the threshold was measured against. See [[deployment-homelab]].
+
+Live on the homelab since 2026-10-08 17:34 (v0.3.0). A probe from inside the
+crawl container through the compose network gave 0.860 for the measured pair in
+0.07 s. A successful call logs nothing; only failure is logged. 🟢
 
 The homelab cannot reach the DGX (`172.16.0.194`), so the model has to run on
 the homelab itself.

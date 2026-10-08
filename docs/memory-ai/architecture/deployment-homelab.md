@@ -52,7 +52,7 @@ write HTML into a directory.
 | `news-radar` | `ghcr.io/dtbao-embedded-dev/news-radar:${NEWS_RADAR_VERSION:-latest}`, or built from the repo `Dockerfile` | Crawl loop: fetch, filter, rank, store, render, notify | none |
 | `caddy` | `caddy:2-alpine` | Serves `/srv` (the `output/` volume) as static files | `8080` inside the network; published on the host as `NEWS_RADAR_HTTP_PORT`, default `8088` |
 | `watchtower` | `containrrr/watchtower:1.7.1` | Polls GHCR and recreates `news-radar` on a newer `:latest`. Behind the `autoupdate` compose profile | none |
-| `ollama` | `ollama/ollama:0.34.2` | `/v1/embeddings` for `similar.*`; pulls `all-minilm` on start into the `ollama_models` volume. Behind the `similar` profile, not watchtower-labelled (a runtime upgrade can move the vectors the threshold was measured on). Not yet started on the homelab | none - compose network only |
+| `ollama` | `ollama/ollama:0.34.2` | `/v1/embeddings` for `similar.*`; pulls `all-minilm` on start into the `ollama_models` volume. Behind the `similar` profile, not watchtower-labelled (a runtime upgrade can move the vectors the threshold was measured on). Running on the homelab since 2026-10-08 (v0.3.0), 115 MiB | none - compose network only |
 
 **The crawl service carries both `image:` and `build:`, deliberately.** Compose
 builds only when the image is absent locally, so a checkout compiles what it is

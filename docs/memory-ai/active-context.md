@@ -9,13 +9,18 @@ updated: 2026-10-08
 
 ## Current focus
 
-**Headline vectors for clustering - built, unreleased, not deployed
-(2026-10-08).** `similar.py` + `similar.*` config + a compose `ollama` sidecar
-(profile `similar`, `all-minilm`). Replayed on the live store: 143 -> 125
-messages on 10-07, and Ollama on the homelab gave the same counts as the offline
-measurement. Next: `--profile similar up -d` on the homelab, set
-`similar.enabled: true` in its `config.yaml`, and watch for a `similar: no
-vectors` warning. See [[similar]].
+**Headline vectors for clustering - v0.3.0, live on the homelab since
+2026-10-08 17:34.** `similar.py` + `similar.*` config + a compose `ollama`
+sidecar (profile `similar`, `all-minilm`). Replayed on the live store: 143 -> 125
+messages on 10-07. Deployed by hand: compose re-fetched from the `v0.3.0` tag,
+`similar` block appended to the homelab `config.yaml` with `enabled: true`
+(backups `*.bak-20261008173428`), `--profile autoupdate --profile similar up
+-d`. The first cycle ran clean (`3016 raw item(s) in 33.9s`, no warning) and
+`--check` reports the config up to date. A probe from inside the crawl container
+got the measured 0.860 for the Meta/Microsoft pair in 0.07 s; the sidecar uses
+115 MiB. **Watch:** a successful embedding logs nothing, so the only signal is
+the *absence* of `similar: no vectors` - an INFO line with the vector count
+would make it visible. See [[similar]].
 
 **AI KEEP/DROP screening - dry-run only, nothing built (2026-10-08).** The
 OpenRouter account is on the **50 requests/day** free tier, and the summary

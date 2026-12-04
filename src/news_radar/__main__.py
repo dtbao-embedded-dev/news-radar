@@ -508,6 +508,26 @@ def _notify(cfg, run_id, labels, caps, fetched_at):
             conn.close()
 
 
+def _unknown_pinned_sources(cfg, groups):
+    """A problem for every `~source_id` that names no enabled fixed feed.
+
+    Such a group is not broken in any way a log line would show: it is never
+    searched, its source never sends anything, and its section is simply
+    empty every cycle - which reads as a quiet day. Renaming or disabling a
+    feed in config.yaml is enough to cause it, so it is said every cycle.
+    """
+    enabled = {entry.get("id") for entry in cfg.enabled_feeds()}
+    problems = []
+    for group in groups:
+        for source_id in group.sources:
+            if source_id not in enabled:
+                problems.append(
+                    "keyword group {!r} is pinned to source {!r}, which is not "
+                    "an enabled feed in config.yaml - the group will stay "
+                    "empty".format(group.label, source_id))
+    return problems
+
+
 def _dead_sources(cfg, errors):
     """A problem when *every* enabled source failed, and nothing otherwise.
 
@@ -553,6 +573,10 @@ def crawl(cfg):
         groups, global_filter = [], []
         problems.append("the keyword file is unusable, so every search feed "
                         "was skipped: {}".format(exc))
+
+    for problem in _unknown_pinned_sources(cfg, groups):
+        log.error("%s", problem)
+        problems.append(problem)
 
     # One plan for both halves: the fixed feeds are sent inside the search
     # hosts' gaps rather than in a phase of their own before them.

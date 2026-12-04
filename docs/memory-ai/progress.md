@@ -1,6 +1,6 @@
 ---
 title: Progress
-updated: 2026-10-08
+updated: 2026-12-04
 ---
 
 # Progress
@@ -9,7 +9,20 @@ updated: 2026-10-08
 
 ## What works
 
-### Messages cluster on headline meaning (2026-10-08, unreleased)
+### AI Model Release comes from one source (2026-12-04, unreleased)
+
+The group is pinned to the Opper model-release tracker (`opper_releases`)
+with the new `~source_id` keyword line, and takes every entry of it - no
+term, no regex, no search query. Chosen by measuring four live trackers
+against 15 probe models: Opper listed 12 on their release day, llm-releases.com
+6 (missed MiniMax M4, GLM-5.4, Qwen4). Shipped config + template on the live
+feeds: the group kept 10 stories, all from `opper_releases`, 0 from any other
+source; searches 26 -> 24, cycle 35 requests. 18/18 test files pass. Not yet
+on the homelab - its `config.yaml` and `frequency_words.txt` are local and
+need the feed and the group by hand. See [[news-sources]]. 🟢
+
+
+### Messages cluster on headline meaning (2026-10-08, v0.3.0, live)
 
 Word overlap joined 2 pairs among the 145 stories pushed on 2026-10-07, a day
 with seven write-ups of one ChatGPT launch, five of one teen-safety report and

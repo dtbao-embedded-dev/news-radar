@@ -3,10 +3,11 @@ title: News Sources and Search Paths
 category: data
 purpose: Every source news-radar pulls from - the fixed feed list, the keyword-driven search URL templates, and what each one returns.
 status: active
-updated: 2026-10-08
+updated: 2026-12-04
 source: config/config.yaml.example, src/news_radar/fetch/feeds.py, src/news_radar/fetch/search.py
 confidence: confirmed
-keywords: sources, feeds, RSS, Atom, match_excerpt, gh_trending, openai, huggingface, esp_idf_releases, cnx_esp32, hnrss, lobste.rs, hackaday, lwn, reddit, vnexpress, genk, tinhte, google news rss, hn algolia, search url, user-agent
+verified_at: 2026-12-04
+keywords: sources, feeds, opper_releases, opper, model releases, RSS, Atom, match_excerpt, gh_trending, openai, huggingface, esp_idf_releases, cnx_esp32, hnrss, lobste.rs, hackaday, lwn, reddit, vnexpress, genk, tinhte, google news rss, hn algolia, search url, user-agent
 order: 1
 ---
 
@@ -37,10 +38,27 @@ one is a config edit, never a code edit.
 | `huggingface` | Hugging Face Blog | `https://huggingface.co/blog/feed.xml` | RSS 2.0 | en | ~860 entries every fetch. **Carries no descriptions at all**, so `match_excerpt` would be inert here even if set |
 | `esp_idf_releases` | ESP-IDF Releases | `https://github.com/espressif/esp-idf/releases.atom` | Atom | en | Always the same ten releases, old point releases included, and none of them ages out. At a 12 h half-life anything older than ~2 days scores 0 for freshness, so all ten score identically - weight 1.0 put ten of them in the ESP32 group's twelve slots. Weighted 0.8, only a genuinely fresh release clears the cut, which is the wanted behaviour and means the source shows nothing on a quiet week |
 | `cnx_esp32` | CNX Software (ESP32) | `https://www.cnx-software.com/tag/esp32/feed/` | RSS 2.0 | en | Already narrowed by the source's own tag: 27 of 32 entries matched a shipped group on 2026-09-07 |
+| `opper_releases` | Opper Model Releases | `https://opper.ai/model-releases/rss.xml` | RSS 2.0 | en | **The only source of the `AI Model Release` group** (`~opper_releases` in the keyword file, since 2026-12-04). 60 entries, one per model, titled `<Model> — <Vendor>`, dated day-level at 12:00 UTC, description `<Vendor> released <Model> on <date>.` plus sometimes an Artificial Analysis index. ~3 a day, 10 on a busy one; covers image/audio/robotics models too. Chosen over llm-releases.com, vakati-tech and Simon Willison's `llm-release` tag - see *Model releases: one source* below |
 
 Each entry in `config.yaml` carries an `id`, a `name`, a `url`, `enabled`, and an
 optional `rank_weight` (default `1.0`) that feeds the ranking in
 [[news-search]].
+
+## Model releases: one source
+
+Measured 2026-12-04, four live trackers against 15 probe models of the
+previous fortnight (first date each listed it):
+
+| Feed | Entries / span | Probes listed | Notes |
+|------|----------------|---------------|-------|
+| `opper.ai/model-releases/rss.xml` | 60 / 19 days | 12 of 15 | Same-day dates (GPT-6.2 on 11-17); one entry per model |
+| `llm-releases.com/feed.xml` | 60 / 11 days | 6 of 15 | Missed MiniMax M4, GLM-5.4, Qwen4; GPT-6.2 dated 12-01; one entry per size (T-Decision x5), plus deprecations and pricing notes |
+| `vakati-tech.ai/new-models/feed.xml` | 50 / 52 days | 10 of 15 | OpenRouter listings only - no open-weights model OpenRouter does not serve (Molmo, MedGemma) |
+| `simonwillison.net/tags/llm-release.atom` | 30 / 127 days | 2 of 15 | ~1 a week, and mixes `llm-*` plugin releases in |
+
+Before this the group was two headline regexes over every source; they
+caught write-ups of a launch (mostly `google_news_en`) and missed any title
+without a version or a release verb. 🟢
 
 ## Search feeds
 

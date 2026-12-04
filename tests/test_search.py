@@ -97,6 +97,16 @@ eq("the cost is len(groups) x len(templates), stated out loud",
                       [GOOGLE, ALGOLIA])),
    6)
 
+# A group pinned to its own feed with `~id` would reject every search hit -
+# they carry the template's id, not the feed's - so querying for it is a
+# request spent on items the filter is certain to drop.
+pinned = group("AI Model Release")
+pinned.sources = ["opper_releases"]
+eq("a source-pinned group is never queried",
+   [g.label for _, _, g in mod.build_urls([group("ESP32"), pinned],
+                                          [GOOGLE, ALGOLIA])],
+   ["ESP32", "ESP32"])
+
 eq("no group means no request", mod.build_urls([], [GOOGLE, ALGOLIA]), [])
 eq("no template means no request", mod.build_urls([group("ESP32")], []), [])
 

@@ -16,6 +16,8 @@ one makes the file and the tags disagree.
 
 ## Unreleased
 
+## v0.4.0 - 2026-12-04
+
 ### Added
 
 - **keywords**: a `~source_id` line pins a keyword group to one or more fixed

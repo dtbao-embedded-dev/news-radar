@@ -158,6 +158,11 @@ services:
     container_name: news-radar-ollama
     profiles: ["similar"]
     restart: unless-stopped
+    # The host is shared with voice-tts, which needs about three cores to read
+    # in real time. Unlimited, an embedding batch took 336% CPU and pushed the
+    # load to 10 on six cores mid-stream. Embedding a batch more slowly is not
+    # noticed; a stalled voice is.
+    cpus: 2
     entrypoint:
       - /bin/sh
       - -c

@@ -450,8 +450,18 @@ if example.is_file():
     # not quietly widen matching for a source that did not ask - see
     # filter._haystack() for the 42% of noise that would follow.
     check("the template ships the full source list",
-          len(shipped.get("feeds") or []) == 13,
+          len(shipped.get("feeds") or []) == 14,
           "{} feed(s)".format(len(shipped.get("feeds") or [])))
+    # A `~id` in the keyword file is a reference into this list. One that
+    # names no enabled feed leaves its group empty for good, so the two
+    # shipped files are checked against each other here.
+    from news_radar import keywords as _kw  # noqa: E402
+    _kw_file = example.parent / "frequency_words.txt.example"
+    _enabled = {f.get("id") for f in shipped.enabled_feeds()}
+    _pinned = [s for g in _kw.parse(_kw_file)[0] for s in g.sources]
+    check("every ~source in the shipped keyword file is an enabled shipped feed",
+          _pinned and set(_pinned) <= _enabled,
+          "pinned {} vs enabled {}".format(_pinned, sorted(_enabled)))
     # Kept in the list and switched off, so the reason travels with it: GenK
     # ships no pubDate, which caps it at 0.5 x 0.6 = 0.30 against a lowest
     # measured group cut of 0.40. Deleting the entry would lose the comment

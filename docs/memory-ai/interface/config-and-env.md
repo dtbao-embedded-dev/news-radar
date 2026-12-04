@@ -3,10 +3,11 @@ title: Config Keys, Keyword File and Environment
 category: interface
 purpose: Every key in config.yaml, the frequency_words.txt syntax, and every environment variable news-radar reads.
 status: active
-updated: 2026-10-08
-source: src/news_radar/config.py, config/config.yaml.example, config/frequency_words.txt, src/news_radar/summarize.py
+updated: 2026-12-04
+source: src/news_radar/config.py, src/news_radar/keywords.py, config/config.yaml.example, config/frequency_words.txt.example, src/news_radar/summarize.py
 confidence: confirmed
-keywords: config.yaml, match_excerpt, max_age_days, when:1d, today only, STM32, AI Model Release, NEWS_RADAR_HOME, NEWS_RADAR_VERSION, NEWS_RADAR_HTTP_PORT, WATCHTOWER_POLL_INTERVAL, ops, heartbeat_url, site_url, site_check_url, backup_dir, backup_keep, retention_days, ai, ai.enabled, ai.api_url, similar, similar.enabled, similar.api_url, similar.model, similar.threshold, similar.timeout_s, ai.model, max_per_run, OPENAI_API_KEY, frequency_words.txt, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, DISCORD_WEBHOOK_URL, TZ, NEWS_RADAR_CONFIG, schedule.interval_minutes, report.html, rank weights, GLOBAL_FILTER
+verified_at: 2026-12-04
+keywords: config.yaml, ~source_id, pinned group, opper_releases, match_excerpt, max_age_days, when:1d, today only, STM32, AI Model Release, NEWS_RADAR_HOME, NEWS_RADAR_VERSION, NEWS_RADAR_HTTP_PORT, WATCHTOWER_POLL_INTERVAL, ops, heartbeat_url, site_url, site_check_url, backup_dir, backup_keep, retention_days, ai, ai.enabled, ai.api_url, similar, similar.enabled, similar.api_url, similar.model, similar.threshold, similar.timeout_s, ai.model, max_per_run, OPENAI_API_KEY, frequency_words.txt, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, DISCORD_WEBHOOK_URL, TZ, NEWS_RADAR_CONFIG, schedule.interval_minutes, report.html, rank weights, GLOBAL_FILTER
 order: 1
 ---
 
@@ -118,6 +119,7 @@ group is counted, capped and displayed independently.
 | `!word` | **Excluded**: a title containing this never matches the group |
 | `@n` | Cap this group at `n` items after ranking |
 | `/pattern/` | Match by regular expression, against the **original** title |
+| `~source_id` | **Pinned**: only items from this fixed feed (a `feeds[].id`) may join the group; several lines allowed. The group is never sent to the search templates |
 | `=> Label` | Display name for the group on the page and in messages |
 | `# comment` | Ignored |
 
@@ -127,7 +129,16 @@ That is the only way to hunt for a term without also matching it loosely, and
 the reason it exists is in [[news-search]]: a plain term is compared on the
 folded title, so `RTOS` and `RTOs` are the same string to it, and a regex placed
 *beside* a plain term cannot help because the two are OR-ed. A group with
-neither a plain term nor a labelled regex is refused.
+neither a plain term, a labelled regex nor a labelled `~source_id` is refused.
+
+A group with a `~source_id` and a `=> Label` may have **no term and no regex**:
+every entry of its feed(s) then belongs to it (`+`/`!` lines still apply). This
+is for a source that already did the finding - the shipped `AI Model Release`
+group is `~opper_releases`, `@10`, `=> AI Model Release` and nothing else.
+Search templates skip a pinned group, because every hit they returned would
+carry the template's id and be rejected. A `~source_id` that names no enabled
+fixed feed is reported by `__main__._unknown_pinned_sources()` as an ERROR
+and a cycle problem every cycle (search template ids do not count). 🟢
 
 The **first plain term** of a group is the group's *primary term*: it is what gets
 substituted into the search templates. Later plain terms widen the local match but

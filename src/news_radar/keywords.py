@@ -32,6 +32,9 @@ class KeywordGroup:
     excluded: list = field(default_factory=list)
     regexes: list = field(default_factory=list)
     cap: int | None = None
+    # `~source_id` lines. Empty means every source; otherwise only items from
+    # these feeds may join the group, and the search templates skip it.
+    sources: list = field(default_factory=list)
 
 
 def _finish(lines, path):
@@ -51,6 +54,13 @@ def _finish(lines, path):
             group.required.append(text[1:].strip())
         elif text.startswith("!"):
             group.excluded.append(text[1:].strip())
+        elif text.startswith("~"):
+            source_id = text[1:].strip()
+            if not source_id:
+                raise KeywordError(
+                    "{}:{}: a ~ line must name a source id from config.yaml "
+                    "feeds".format(path, lineno))
+            group.sources.append(source_id)
         elif text.startswith("/"):
             if not text.endswith("/") or len(text) < 3:
                 raise KeywordError(
@@ -75,9 +85,13 @@ def _finish(lines, path):
     # ever *widens* a group (`filter.group_matches()` ORs the two), so the
     # loose plain term has to go, and then there was nothing left to search
     # for. A regex-only group takes its query from its `=> Label` instead.
+    #
+    # A group pinned to its sources with `~id` needs no matching text at all:
+    # the source already did the finding. It still needs a label, which is
+    # what the report and the messages call it.
     if group.terms:
         group.primary = group.terms[0]
-    elif group.regexes and group.label:
+    elif (group.regexes or group.sources) and group.label:
         # The label is a display string doing a second job here, which is worth
         # knowing when writing one: it travels into the search URL verbatim, so
         # a label with a space is sent as a quoted phrase.
@@ -91,7 +105,8 @@ def _finish(lines, path):
             "{}:{}: group has nothing to search for - give it a plain term "
             "(the first one is its primary term and the one the search "
             "templates query), or a /regex/ plus a '=> Label' to query "
-            "instead".format(path, lines[0][0]))
+            "instead, or a ~source_id plus a '=> Label' to take one feed "
+            "whole".format(path, lines[0][0]))
 
     group.label = group.label or group.primary
     return group

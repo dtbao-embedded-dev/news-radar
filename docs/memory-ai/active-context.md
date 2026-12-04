@@ -1,6 +1,6 @@
 ---
 title: Active Context
-updated: 2026-10-08
+updated: 2026-12-04
 ---
 
 # Active Context
@@ -9,13 +9,51 @@ updated: 2026-10-08
 
 ## Current focus
 
-**Headline vectors for clustering - built, unreleased, not deployed
-(2026-10-08).** `similar.py` + `similar.*` config + a compose `ollama` sidecar
-(profile `similar`, `all-minilm`). Replayed on the live store: 143 -> 125
-messages on 10-07, and Ollama on the homelab gave the same counts as the offline
-measurement. Next: `--profile similar up -d` on the homelab, set
-`similar.enabled: true` in its `config.yaml`, and watch for a `similar: no
-vectors` warning. See [[similar]].
+**AI Model Release from exactly one source - built, unreleased, not deployed
+(2026-12-04).** New keyword line `~source_id` pins a group to fixed feeds
+(filter rejects other sources; `build_urls()` skips the group;
+`_unknown_pinned_sources()` logs an ERROR + cycle problem when the id is not
+an enabled feed). The group is now `~opper_releases` / `@10` /
+`=> AI Model Release`, fed by `https://opper.ai/model-releases/rss.xml`.
+**Next:** deploy to the homelab - add the `opper_releases` feed to its
+`config.yaml` and replace the group body in its `frequency_words.txt` (both
+gitignored, back them up first), restart, and confirm the first cycle logs
+`opper_releases` with items and no `pinned to source` error. Watch whether
+image/audio/robotics models (FLUX, Fish Audio, Alpamayo) are wanted; a `!`
+line or a regex on the group would narrow it.
+
+**Summary pin moved to `apodex/apodex-1.1-mini:free` on the homelab
+(2026-10-09 09:40).** OpenRouter withdrew `inclusionai/ling-3.0-flash-sante:free`
+- 19 of 32 cycles since v0.3.0 logged its 404, and one cycle had no summary at
+all. Benchmarked the 7 plausible `:free` writers on the real 20-story prompt,
+from inside the crawl container: `apodex-1.1-mini` **20/20 in 23.5 s**,
+`dots-3-note-preview` 20/20 in 38.0 s; `inkling` and `inkling-small` 403,
+both `gemma-4` 429, `nemotron-3-ultra` answered without `choices`. Only the
+homelab's gitignored `config/config.yaml` changed (backup
+`config.yaml.bak-20261009094053`), container restarted, `--check` clean.
+**Consequence for KEEP/DROP screening:** its 20/20 dry-run was on the withdrawn
+model, so it must be re-measured on `apodex-1.1-mini` before anything is built.
+
+**Clustering measured live (2026-10-09).** Replaying `notify.cluster()` at 0.75
+over each day's Telegram pushes: redundant sends 19 (10-06), 9 (10-07), **0**
+on 10-09 up to 09:05. Still leaking: same-theme write-ups at cosine 0.55-0.73
+(teen-safety report x4, GPT-6 Intelligent UI x4), and suspected - one instance,
+not confirmed - a cross-group pair, since `pick()` clusters per label. The
+`N message(s), N story(ies)` log line cannot show clustering; both numbers are
+always equal.
+
+**Headline vectors for clustering - v0.3.0, live on the homelab since
+2026-10-08 17:34.** `similar.py` + `similar.*` config + a compose `ollama`
+sidecar (profile `similar`, `all-minilm`). Replayed on the live store: 143 -> 125
+messages on 10-07. Deployed by hand: compose re-fetched from the `v0.3.0` tag,
+`similar` block appended to the homelab `config.yaml` with `enabled: true`
+(backups `*.bak-20261008173428`), `--profile autoupdate --profile similar up
+-d`. The first cycle ran clean (`3016 raw item(s) in 33.9s`, no warning) and
+`--check` reports the config up to date. A probe from inside the crawl container
+got the measured 0.860 for the Meta/Microsoft pair in 0.07 s; the sidecar uses
+115 MiB. **Watch:** a successful embedding logs nothing, so the only signal is
+the *absence* of `similar: no vectors` - an INFO line with the vector count
+would make it visible. See [[similar]].
 
 **AI KEEP/DROP screening - dry-run only, nothing built (2026-10-08).** The
 OpenRouter account is on the **50 requests/day** free tier, and the summary

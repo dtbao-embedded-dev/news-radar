@@ -50,7 +50,8 @@ def build_urls(groups, templates):
     """(url, template, group) for every group x enabled template pair.
 
     Pure - no request is made here. Every unknown is resolved before the first
-    byte goes out, which is what makes the request count predictable.
+    byte goes out, which is what makes the request count predictable. A group
+    pinned to its sources with `~id` is not queried.
     """
     built = []
     for template in templates:
@@ -63,6 +64,10 @@ def build_urls(groups, templates):
                         template.get("id", "?"), KW_PLACEHOLDER)
             continue
         for group in groups:
+            if group.sources:
+                # Pinned to its own feed: every hit this query returned would
+                # carry the template's id and be rejected by the filter.
+                continue
             built.append((
                 url_template.replace(KW_PLACEHOLDER, _query_term(group.primary)),
                 template,

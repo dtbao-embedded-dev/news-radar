@@ -137,11 +137,32 @@ feeds:
     enabled: true
     rank_weight: 0.9
 
+  # The one source of the AI Model Release group: Opper's model-release
+  # tracker, one entry per model, dated the day it shipped, titled
+  # `<Model> - <Vendor>`. The keyword file pins the group to this id with
+  # `~opper_releases`, so renaming the id here empties that group - the
+  # crawl logs an error naming it rather than going quiet.
+  #
+  # Chosen 2026-12-04 against llm-releases.com, vakati-tech (OpenRouter
+  # listings) and Simon Willison's llm-release tag, over the same fortnight:
+  # Opper listed 12 of 15 probe models on their release day; llm-releases.com
+  # missed MiniMax M4, GLM-5.4 and Qwen4 and dated GPT-6.2 two weeks late;
+  # vakati only sees what OpenRouter serves; Simon Willison posts ~1 a week.
+  # About 3 entries a day, up to 10 on a busy one - the group's @10 cap.
+  # Dates are day-level (12:00 UTC), so with max_age_days: 1 an entry stays
+  # for one rolling day after its noon.
+  - id: opper_releases
+    name: Opper Model Releases
+    url: https://opper.ai/model-releases/rss.xml
+    enabled: true
+    rank_weight: 1.0
+
 # Search feeds: {kw} is replaced by each keyword group's primary term.
-# Cost per run is len(groups) x len(enabled templates) - the shipped keyword
-# file's 13 groups and the 2 enabled below is 26 requests, on top of the 12
-# enabled fixed feeds. Adding a keyword group costs 2 requests a cycle and
-# enabling a third template costs 13. Google News is the host that throttles
+# Cost per run is len(searched groups) x len(enabled templates) - the shipped
+# keyword file's 12 searched groups (AI Model Release is pinned to its feed
+# with `~` and never searched) and the 2 enabled below is 24 requests, on top
+# of the 11 enabled fixed feeds. Adding a keyword group costs 2 requests a
+# cycle and enabling a third template costs 12. Google News is the host that throttles
 # first, so count before doing either.
 search_templates:
   # `when:1d` is the whole reason this template earns its slot. Google News

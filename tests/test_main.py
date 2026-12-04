@@ -257,6 +257,30 @@ eq("similar off never asks for vectors", ASKED, [])
 eq("and sends both write-ups, as before", [len(k) for k in SENT], [2])
 
 
+
+# --- a ~source_id that names no enabled feed is said, every cycle ----------
+
+from news_radar.keywords import KeywordGroup  # noqa: E402
+
+_pin = KeywordGroup(primary="AI Model Release", label="AI Model Release",
+                    sources=["opper_releases"])
+_plain = KeywordGroup(primary="ESP32", label="ESP32", terms=["ESP32"])
+_feeds = lambda *entries: cfgmod.Config({"feeds": list(entries)})
+eq("a pin to an enabled feed is no problem",
+   mod._unknown_pinned_sources(_feeds({"id": "opper_releases", "url": "u"}),
+                               [_pin, _plain]), [])
+_gone = mod._unknown_pinned_sources(_feeds({"id": "hn", "url": "u"}), [_pin])
+eq("a pin to a feed that is not configured is one problem", len(_gone), 1)
+check("...naming both the group and the source",
+      "AI Model Release" in _gone[0] and "opper_releases" in _gone[0], _gone[0])
+eq("a pin to a disabled feed is a problem too",
+   len(mod._unknown_pinned_sources(
+       _feeds({"id": "opper_releases", "url": "u", "enabled": False}), [_pin])), 1)
+eq("a search template id is not a feed it can be pinned to",
+   len(mod._unknown_pinned_sources(cfgmod.Config({
+       "feeds": [], "search_templates": [{"id": "opper_releases", "url": "{kw}"}]}),
+       [_pin])), 1)
+
 # --------------------------------------------------------------------------
 
 if FAILURES:

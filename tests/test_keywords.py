@@ -171,6 +171,31 @@ _url = build_urls(spaced, [{"id": "t", "url": "https://e.invalid/?q={kw}"}])[0][
 check("...and search quotes it as a phrase", "%22tiny+ml%22" in _url, _url)
 
 
+# --- a source-pinned group: `~source_id` ----------------------------------
+
+# Some topics have one source that already did the finding. A `~id` line
+# pins the group to it: only items from that feed may join, and a group with
+# nothing but `~id` takes every one of them.
+pinned, _ = mod.parse(write("~opper_releases\n@10\n=> AI Model Release\n"))
+p = pinned[0]
+eq("a source-only group parses", len(pinned), 1)
+eq("its source list is the one named", p.sources, ["opper_releases"])
+eq("it has no plain term", p.terms, [])
+eq("...and no regex", p.regexes, [])
+eq("its primary term is the label", p.primary, "AI Model Release")
+eq("the cap survives", p.cap, 10)
+
+two, _ = mod.parse(write("~a\n~ b \nESP32\n!rumor\n=> X\n"))
+eq("several ~ lines add up, trimmed", two[0].sources, ["a", "b"])
+eq("a pinned group can still carry terms", two[0].terms, ["ESP32"])
+eq("...and exclusions", two[0].excluded, ["rumor"])
+eq("an unpinned group has no source list", mod.parse(write("ESP32\n"))[0][0].sources, [])
+
+check_raises("an empty ~ line is rejected", write("~\n=> X\n"))
+check_raises("a source-only group with no => label is rejected",
+             write("~opper_releases\n@10\n"))
+
+
 # --- the errors that would otherwise be silent ----------------------------
 
 msg = check_raises("a group with neither a plain term nor a labelled regex "
@@ -264,25 +289,15 @@ if shipped.is_file():
     check("...but not a Show HN with nothing to do with AI",
           not repos.regexes[0].search("Show HN: Md2pdf - Markdown to PDF"))
 
-    # A model release is what the request asked to hunt, and it cannot be a
-    # plain term: `release` matches every ESP-IDF tag and every camera
-    # firmware. Two regexes - a versioned model name, and a release verb next
-    # to a model word - and they are pinned for the same reason the AI ones
-    # are: losing one costs matches quietly.
+    # Model releases come from one tracker and nowhere else: the group is
+    # pinned to that feed and takes every entry of it. Its titles are
+    # `<Model> - <Vendor>`, which no headline regex could have matched
+    # reliably (`MiniMax M4 - MiniMax` names no version scheme and no verb).
     release = by_label["AI Model Release"]
-    eq("the model-release group is regex-only", len(release.terms), 0)
-    eq("...with two regexes", len(release.regexes), 2)
-    hits = lambda t: any(rx.search(t) for rx in release.regexes)
-    check("...matching a versioned model name",
-          hits("Qwen3.8 Max Debuts With 2.4 Trillion Parameters"))
-    check("...and a release verb beside a model word",
-          hits("Alibaba's Qwen releases open-source model for driving"))
-    check("...and DeepSeek's own version scheme",
-          hits("China's DeepSeek launches V4.1-Flash model"))
-    check("...but not an ESP-IDF tag",
-          not hits("ESP-IDF Release v5.2.8"))
-    check("...and not a camera firmware release",
-          not hits("Canon Announces Firmware Updates for PTZ Camera Lineup"))
+    eq("the model-release group is pinned to one source",
+       release.sources, ["opper_releases"])
+    eq("...and takes every entry of it - no term", release.terms, [])
+    eq("...and no regex", release.regexes, [])
 
     # The Firmware group is the one the request named, and the bare word
     # belongs to every consumer device: measured 2026-09-12, 36 of its 94 live

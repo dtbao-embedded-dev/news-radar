@@ -8,6 +8,7 @@
 #   !word       excluded - a title containing this never matches this group
 #   @n          keep at most n items in this group, after ranking
 #   /pattern/   match by regular expression, against the ORIGINAL title
+#   ~source_id  only items from this config.yaml feed may join the group
 #   => Label    display name for the group
 #   # ...       comment
 #
@@ -19,6 +20,11 @@
 # `=> Label`. The label is then what the search templates query - the only
 # way to hunt for a term without also matching it loosely. The GitHub Trending
 # group at the end of this file is the worked example.
+#
+# A group with a `~source_id` line takes items from that fixed feed only, and
+# is never sent to the search templates. With a `=> Label` it may have no term
+# and no regex at all: then every entry of the feed belongs to it. The AI Model
+# Release group is the worked example.
 #
 # Matching folds case and Vietnamese diacritics, so "dien tu" matches
 # "Dien tu" and "Điện tử". A /regex/ is applied to the original title.
@@ -95,38 +101,29 @@ RISC-V
 @8
 => RISC-V
 
-# New models, which is a different question from news about AI. It cannot be
-# written as plain terms: `release` matches every ESP-IDF tag and every camera
-# firmware note, and `model` matches half the industry. Two regexes instead,
-# both run against the ORIGINAL title so the capitals and the version numbers
-# do the work:
+# New models, which is a different question from news about AI - and it is
+# taken from ONE source, the Opper model-release tracker (`opper_releases` in
+# config.yaml), which already did the finding: one entry per model, dated the
+# day it shipped, from every major lab.
 #
-#   1. a versioned model name - the way a release is actually announced.
-#   2. a release verb sitting next to a model word, for the launches whose
-#      headline names no version.
+# It replaced two headline regexes run over every source (a versioned model
+# name, and a release verb beside a model word). Those caught write-ups of a
+# launch rather than the launch, mostly from Google News, and missed every
+# release whose headline named no version - `MiniMax M4 - MiniMax` matches
+# neither. Measured 2026-12-04 against three other trackers over the same
+# fortnight, Opper listed 12 of 15 probe models on their release day;
+# llm-releases.com missed MiniMax M4, GLM-5.4 and Qwen4 and dated GPT-6.2 two
+# weeks late.
 #
-# Measured 2026-09-12 over 1269 stored items: the first matched 80 titles, the
-# second 31, and `ESP-IDF Release v5.2.8` and `Canon Announces Firmware
-# Updates` matched neither.
+# `~opper_releases` pins the group to that feed: an item from any other
+# source never joins it, and the search templates do not query for it.
+# With no plain term and no regex, every entry of the feed is a match.
 #
-# `!leak` and `!rumor` are here because the second regex is broad enough to
-# pull in the speculation channels that repackage every launch. `!firmware` is
-# there for a sharper reason, found in the same measurement: `Amazfit releases
-# major firmware update for three T-Rex models` satisfies regex 2 exactly -
-# a release verb, then the word `models`, meaning watch models. A model release
-# is never a firmware story, and the Firmware group above is where that one
-# belongs.
-#
-# It sits ahead of every vendor group and of AI: a story about Qwen3.8 Max is
-# in all three, and `notify.pick()` sends it under the first, where the heading
-# says what actually happened.
-/(?i)\b(GPT-\d|Claude \d|Gemini \d|Llama \d|Qwen ?[\d.]+|DeepSeek[- ][VR]\d|Grok \d|Gemma \d|Phi-\d|Mistral \w+|Kimi [A-Z]?\d|Ling[- ]\d)/
-/(?i)\b(releases?|releasing|launch(?:es|ed|ing)?|unveil(?:s|ed|ing)?|introduc(?:es|ed|ing)|announc(?:es|ed|ing)|debuts?|open[- ]sources?|open[- ]weights?)\b[^\n]{0,60}\b(model|models|LLM|LLMs|checkpoint|weights|parameters)\b/
-!leak
-!rumor
-!firmware
-!tuyen dung
-!hiring
+# It sits ahead of every vendor group and of AI: a Qwen4 release is in the
+# Qwen group too, and `notify.pick()` sends it under the first, where the
+# heading says what actually happened. The same launch reported by a news
+# site now lands in its vendor group instead.
+~opper_releases
 @10
 => AI Model Release
 

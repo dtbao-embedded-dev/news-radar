@@ -70,11 +70,20 @@ def group_matches(item, group, excerpt=False):
     `required` and `excluded` too, deliberately: a `+term` that would have to
     appear in a `owner/repo` title is unsatisfiable, and an `!term` that cannot
     see the text the match came from cannot undo it.
+
+    A group pinned with `~source_id` is asked first whether the item came
+    from one of its sources at all; with no term and no regex of its own,
+    that answer is the whole any-of rule.
     """
+    if group.sources and item.source_id not in group.sources:
+        return False
+
     raw = _haystack(item, excerpt)
     folded = fold(raw)
 
-    if not (_hits(folded, group.terms)
+    source_only = group.sources and not (group.terms or group.regexes)
+    if not source_only and not (
+            _hits(folded, group.terms)
             or any(rx.search(raw) for rx in group.regexes)):
         return False
     if any(fold(t) not in folded for t in group.required if t and t.strip()):

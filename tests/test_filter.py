@@ -165,6 +165,39 @@ eq("the item itself comes back untouched",
    selected[0][0].title, "ESP32 firmware update")
 
 
+# --- ~source_id pins a group to its sources -------------------------------
+
+PIN_GROUPS, PIN_GLOBAL = parse("""\
+~tracker
+!deprecated
+@10
+=> Releases
+
+~tracker
+~blog
+ESP32
+=> ESP32 pinned
+
+[GLOBAL_FILTER]
+!giveaway
+""")
+pin_only, pin_terms = PIN_GROUPS
+check("a source-only group takes any title from its source",
+      mod.group_matches(item("MiniMax M4 — MiniMax", source_id="tracker"), pin_only))
+check("...and nothing from another source, however well it reads",
+      not mod.group_matches(item("MiniMax M4 — MiniMax", source_id="hn"), pin_only))
+check("its ! exclusions still apply",
+      not mod.group_matches(item("Solar Mini 4 deprecated", source_id="tracker"), pin_only))
+check("a pinned group with terms needs the source AND a term",
+      mod.group_matches(item("ESP32 news", source_id="blog"), pin_terms))
+check("...so a source of its own without the term is not enough",
+      not mod.group_matches(item("Rust news", source_id="blog"), pin_terms))
+check("...and the term from an unlisted source is not enough either",
+      not mod.group_matches(item("ESP32 news", source_id="hn"), pin_terms))
+eq("the global filter still runs first for a pinned source",
+   mod.select([item("ESP32 giveaway", source_id="tracker")], PIN_GROUPS, PIN_GLOBAL), [])
+
+
 # --- the shipped keyword file ---------------------------------------------
 
 # The template, not the working copy: `config/frequency_words.txt` is a local
@@ -205,6 +238,22 @@ if SHIPPED.is_file():
           "Free giveaway: ten ESP32 boards" not in titles)
     check("an unrelated story is dropped",
           "Ranked: the best coffee in Hanoi" not in titles)
+    # The release group takes its stories from the tracker alone. The same
+    # launch headline from Google News goes to the vendor group, not here.
+    eq("a launch headline from a news source is no longer a model release",
+       titles.get("Anthropic ships Claude Opus 4.5 with a longer context"),
+       ["Claude", "AI"])
+    tracked = dict((i.title, labels) for i, labels in mod.select(
+        [item("MiniMax M4 — MiniMax", source_id="opper_releases"),
+         item("Qwen4 35B A3B — Alibaba", source_id="opper_releases"),
+         item("Qwen4 35B A3B released", source_id="google_news_en")],
+        sgroups, sfilter))
+    eq("every tracker entry is a model release, even one no regex could read",
+       tracked.get("MiniMax M4 — MiniMax"), ["AI Model Release"])
+    eq("...and it heads the labels, so a message sends it as a release",
+       tracked.get("Qwen4 35B A3B — Alibaba"), ["AI Model Release", "Qwen"])
+    eq("the same model from a news search stays in its vendor group",
+       tracked.get("Qwen4 35B A3B released"), ["Qwen"])
 else:
     FAILURES.append(
         "config/frequency_words.txt.example is missing from the checkout")

@@ -16,6 +16,15 @@ one makes the file and the tags disagree.
 
 ## Unreleased
 
+### Added
+
+- **keywords**: a `~source_id` line pins a keyword group to one or more fixed
+  feeds. Only items from those feeds may join the group, and the search
+  templates no longer query for it. A group with a `~source_id` and a
+  `=> Label` needs no term or regex: it then takes every entry of the feed. A
+  `~source_id` that names no enabled feed is logged as an error every cycle and
+  withholds the heartbeat, because the group would otherwise stay empty.
+
 ### Changed
 
 - **docker**: the `ollama` sidecar is capped at `cpus: 2`. The host is shared
@@ -23,6 +32,17 @@ one makes the file and the tags disagree.
   unlimited, one embedding batch took 336% CPU and pushed the load to 10 on six
   cores. Embedding is only a little slower. Deployments re-fetch
   `docker/docker-compose.yml` to take it.
+- **sources**: the `AI Model Release` group now comes from exactly one source,
+  the Opper model-release tracker (`opper_releases`,
+  `https://opper.ai/model-releases/rss.xml`, new in the shipped feed list).
+  It replaces two headline regexes run over every source, which caught
+  write-ups of a launch rather than the launch and missed releases whose
+  headline names no version. A launch reported by a news site now lands in its
+  vendor group (`Qwen`, `GLM`, ...) or `AI`. The group no longer costs a search
+  request: 26 -> 24 searches a cycle. **Deployments must add the
+  `opper_releases` feed to their own `config.yaml` and the new group body to
+  their own `frequency_words.txt`**; both files are local and an upgrade does
+  not touch them.
 
 ## v0.3.0 - 2026-10-08
 

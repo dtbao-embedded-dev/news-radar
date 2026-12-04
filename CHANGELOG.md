@@ -16,6 +16,14 @@ one makes the file and the tags disagree.
 
 ## Unreleased
 
+### Changed
+
+- **docker**: the `ollama` sidecar is capped at `cpus: 2`. The host is shared
+  with a voice service that needs about three cores to read in real time;
+  unlimited, one embedding batch took 336% CPU and pushed the load to 10 on six
+  cores. Embedding is only a little slower. Deployments re-fetch
+  `docker/docker-compose.yml` to take it.
+
 ## v0.3.0 - 2026-10-08
 
 ### Added

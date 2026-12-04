@@ -7,7 +7,7 @@
 > architecture -> data -> interface -> behavior -> rule (then adr/).
 > Confidence per doc: 🟢 confirmed | 🟡 inferred (verify) | 🔴 gap (needs a human).
 
-_Generated 2026-10-08 - 21 durable doc(s)._
+_Generated 2026-12-04 - 21 durable doc(s)._
 
 ## State (transient)
 
@@ -18,6 +18,19 @@ _Generated 2026-10-08 - 21 durable doc(s)._
 > Current delivery state - what works, what's left, known issues. Update at every checkpoint (feature shipped, milestone, direction change).
 
 ## What works
+
+### AI Model Release comes from one source (2026-12-04, unreleased)
+
+The group is pinned to the Opper model-release tracker (`opper_releases`)
+with the new `~source_id` keyword line, and takes every entry of it - no
+term, no regex, no search query. Chosen by measuring four live trackers
+against 15 probe models: Opper listed 12 on their release day, llm-releases.com
+6 (missed MiniMax M4, GLM-5.4, Qwen4). Shipped config + template on the live
+feeds: the group kept 10 stories, all from `opper_releases`, 0 from any other
+source; searches 26 -> 24, cycle 35 requests. 18/18 test files pass. Not yet
+on the homelab - its `config.yaml` and `frequency_words.txt` are local and
+need the feed and the group by hand. See [[news-sources]]. 🟢
+
 
 ### Messages cluster on headline meaning (2026-10-08, v0.3.0, live)
 
@@ -1197,6 +1210,39 @@ the ops layer and the summary - and the whole thing is reachable at
 > What is being worked on right now. Read first every session; rewrite when the focus shifts. Transient - not a durable fact.
 
 ## Current focus
+
+**AI Model Release from exactly one source - built, unreleased, not deployed
+(2026-12-04).** New keyword line `~source_id` pins a group to fixed feeds
+(filter rejects other sources; `build_urls()` skips the group;
+`_unknown_pinned_sources()` logs an ERROR + cycle problem when the id is not
+an enabled feed). The group is now `~opper_releases` / `@10` /
+`=> AI Model Release`, fed by `https://opper.ai/model-releases/rss.xml`.
+**Next:** deploy to the homelab - add the `opper_releases` feed to its
+`config.yaml` and replace the group body in its `frequency_words.txt` (both
+gitignored, back them up first), restart, and confirm the first cycle logs
+`opper_releases` with items and no `pinned to source` error. Watch whether
+image/audio/robotics models (FLUX, Fish Audio, Alpamayo) are wanted; a `!`
+line or a regex on the group would narrow it.
+
+**Summary pin moved to `apodex/apodex-1.1-mini:free` on the homelab
+(2026-10-09 09:40).** OpenRouter withdrew `inclusionai/ling-3.0-flash-sante:free`
+- 19 of 32 cycles since v0.3.0 logged its 404, and one cycle had no summary at
+all. Benchmarked the 7 plausible `:free` writers on the real 20-story prompt,
+from inside the crawl container: `apodex-1.1-mini` **20/20 in 23.5 s**,
+`dots-3-note-preview` 20/20 in 38.0 s; `inkling` and `inkling-small` 403,
+both `gemma-4` 429, `nemotron-3-ultra` answered without `choices`. Only the
+homelab's gitignored `config/config.yaml` changed (backup
+`config.yaml.bak-20261009094053`), container restarted, `--check` clean.
+**Consequence for KEEP/DROP screening:** its 20/20 dry-run was on the withdrawn
+model, so it must be re-measured on `apodex-1.1-mini` before anything is built.
+
+**Clustering measured live (2026-10-09).** Replaying `notify.cluster()` at 0.75
+over each day's Telegram pushes: redundant sends 19 (10-06), 9 (10-07), **0**
+on 10-09 up to 09:05. Still leaking: same-theme write-ups at cosine 0.55-0.73
+(teen-safety report x4, GPT-6 Intelligent UI x4), and suspected - one instance,
+not confirmed - a cross-group pair, since `pick()` clusters per label. The
+`N message(s), N story(ies)` log line cannot show clustering; both numbers are
+always equal.
 
 **Headline vectors for clustering - v0.3.0, live on the homelab since
 2026-10-08 17:34.** `similar.py` + `similar.*` config + a compose `ollama`
@@ -2608,7 +2654,7 @@ Python in this project. See [[config-and-env]] for the full key list.
 | `NEWS_RADAR_HOME` set to a path that does not exist | Docker **creates** it, as `root`, and the container gets empty directories | Loud, not silent: `config file not found: /app/config/config.yaml`, exit `1`, restart loop. But it also leaves root-owned directories on the host that the operator cannot `rm` without `sudo` - measured |
 
 ### [data] News Sources and Search Paths  [confirmed]
-*`data/news-sources.md` - Every source news-radar pulls from - the fixed feed list, the keyword-driven search URL templates, and what each one returns. - status: active - source: config/config.yaml.example, src/news_radar/fetch/feeds.py, src/news_radar/fetch/search.py - keywords: sources, feeds, RSS, Atom, match_excerpt, gh_trending, openai, huggingface, esp_idf_releases, cnx_esp32, hnrss, lobste.rs, hackaday, lwn, reddit, vnexpress, genk, tinhte, google news rss, hn algolia, search url, user-agent*
+*`data/news-sources.md` - Every source news-radar pulls from - the fixed feed list, the keyword-driven search URL templates, and what each one returns. - status: active - source: config/config.yaml.example, src/news_radar/fetch/feeds.py, src/news_radar/fetch/search.py - keywords: sources, feeds, opper_releases, opper, model releases, RSS, Atom, match_excerpt, gh_trending, openai, huggingface, esp_idf_releases, cnx_esp32, hnrss, lobste.rs, hackaday, lwn, reddit, vnexpress, genk, tinhte, google news rss, hn algolia, search url, user-agent*
 
 # News Sources and Search Paths
 
@@ -2637,10 +2683,27 @@ one is a config edit, never a code edit.
 | `huggingface` | Hugging Face Blog | `https://huggingface.co/blog/feed.xml` | RSS 2.0 | en | ~860 entries every fetch. **Carries no descriptions at all**, so `match_excerpt` would be inert here even if set |
 | `esp_idf_releases` | ESP-IDF Releases | `https://github.com/espressif/esp-idf/releases.atom` | Atom | en | Always the same ten releases, old point releases included, and none of them ages out. At a 12 h half-life anything older than ~2 days scores 0 for freshness, so all ten score identically - weight 1.0 put ten of them in the ESP32 group's twelve slots. Weighted 0.8, only a genuinely fresh release clears the cut, which is the wanted behaviour and means the source shows nothing on a quiet week |
 | `cnx_esp32` | CNX Software (ESP32) | `https://www.cnx-software.com/tag/esp32/feed/` | RSS 2.0 | en | Already narrowed by the source's own tag: 27 of 32 entries matched a shipped group on 2026-09-07 |
+| `opper_releases` | Opper Model Releases | `https://opper.ai/model-releases/rss.xml` | RSS 2.0 | en | **The only source of the `AI Model Release` group** (`~opper_releases` in the keyword file, since 2026-12-04). 60 entries, one per model, titled `<Model> — <Vendor>`, dated day-level at 12:00 UTC, description `<Vendor> released <Model> on <date>.` plus sometimes an Artificial Analysis index. ~3 a day, 10 on a busy one; covers image/audio/robotics models too. Chosen over llm-releases.com, vakati-tech and Simon Willison's `llm-release` tag - see *Model releases: one source* below |
 
 Each entry in `config.yaml` carries an `id`, a `name`, a `url`, `enabled`, and an
 optional `rank_weight` (default `1.0`) that feeds the ranking in
 [[news-search]].
+
+## Model releases: one source
+
+Measured 2026-12-04, four live trackers against 15 probe models of the
+previous fortnight (first date each listed it):
+
+| Feed | Entries / span | Probes listed | Notes |
+|------|----------------|---------------|-------|
+| `opper.ai/model-releases/rss.xml` | 60 / 19 days | 12 of 15 | Same-day dates (GPT-6.2 on 11-17); one entry per model |
+| `llm-releases.com/feed.xml` | 60 / 11 days | 6 of 15 | Missed MiniMax M4, GLM-5.4, Qwen4; GPT-6.2 dated 12-01; one entry per size (T-Decision x5), plus deprecations and pricing notes |
+| `vakati-tech.ai/new-models/feed.xml` | 50 / 52 days | 10 of 15 | OpenRouter listings only - no open-weights model OpenRouter does not serve (Molmo, MedGemma) |
+| `simonwillison.net/tags/llm-release.atom` | 30 / 127 days | 2 of 15 | ~1 a week, and mixes `llm-*` plugin releases in |
+
+Before this the group was two headline regexes over every source; they
+caught write-ups of a launch (mostly `google_news_en`) and missed any title
+without a version or a release verb. 🟢
 
 ## Search feeds
 
@@ -2947,7 +3010,7 @@ Two consequences worth knowing before changing this:
   asserts the rule is on the page.
 
 ### [interface] Config Keys, Keyword File and Environment  [confirmed]
-*`interface/config-and-env.md` - Every key in config.yaml, the frequency_words.txt syntax, and every environment variable news-radar reads. - status: active - source: src/news_radar/config.py, config/config.yaml.example, config/frequency_words.txt, src/news_radar/summarize.py - keywords: config.yaml, match_excerpt, max_age_days, when:1d, today only, STM32, AI Model Release, NEWS_RADAR_HOME, NEWS_RADAR_VERSION, NEWS_RADAR_HTTP_PORT, WATCHTOWER_POLL_INTERVAL, ops, heartbeat_url, site_url, site_check_url, backup_dir, backup_keep, retention_days, ai, ai.enabled, ai.api_url, similar, similar.enabled, similar.api_url, similar.model, similar.threshold, similar.timeout_s, ai.model, max_per_run, OPENAI_API_KEY, frequency_words.txt, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, DISCORD_WEBHOOK_URL, TZ, NEWS_RADAR_CONFIG, schedule.interval_minutes, report.html, rank weights, GLOBAL_FILTER*
+*`interface/config-and-env.md` - Every key in config.yaml, the frequency_words.txt syntax, and every environment variable news-radar reads. - status: active - source: src/news_radar/config.py, src/news_radar/keywords.py, config/config.yaml.example, config/frequency_words.txt.example, src/news_radar/summarize.py - keywords: config.yaml, ~source_id, pinned group, opper_releases, match_excerpt, max_age_days, when:1d, today only, STM32, AI Model Release, NEWS_RADAR_HOME, NEWS_RADAR_VERSION, NEWS_RADAR_HTTP_PORT, WATCHTOWER_POLL_INTERVAL, ops, heartbeat_url, site_url, site_check_url, backup_dir, backup_keep, retention_days, ai, ai.enabled, ai.api_url, similar, similar.enabled, similar.api_url, similar.model, similar.threshold, similar.timeout_s, ai.model, max_per_run, OPENAI_API_KEY, frequency_words.txt, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, DISCORD_WEBHOOK_URL, TZ, NEWS_RADAR_CONFIG, schedule.interval_minutes, report.html, rank weights, GLOBAL_FILTER*
 
 # Config Keys, Keyword File and Environment
 
@@ -3057,6 +3120,7 @@ group is counted, capped and displayed independently.
 | `!word` | **Excluded**: a title containing this never matches the group |
 | `@n` | Cap this group at `n` items after ranking |
 | `/pattern/` | Match by regular expression, against the **original** title |
+| `~source_id` | **Pinned**: only items from this fixed feed (a `feeds[].id`) may join the group; several lines allowed. The group is never sent to the search templates |
 | `=> Label` | Display name for the group on the page and in messages |
 | `# comment` | Ignored |
 
@@ -3066,7 +3130,16 @@ That is the only way to hunt for a term without also matching it loosely, and
 the reason it exists is in [[news-search]]: a plain term is compared on the
 folded title, so `RTOS` and `RTOs` are the same string to it, and a regex placed
 *beside* a plain term cannot help because the two are OR-ed. A group with
-neither a plain term nor a labelled regex is refused.
+neither a plain term, a labelled regex nor a labelled `~source_id` is refused.
+
+A group with a `~source_id` and a `=> Label` may have **no term and no regex**:
+every entry of its feed(s) then belongs to it (`+`/`!` lines still apply). This
+is for a source that already did the finding - the shipped `AI Model Release`
+group is `~opper_releases`, `@10`, `=> AI Model Release` and nothing else.
+Search templates skip a pinned group, because every hit they returned would
+carry the template's id and be rejected. A `~source_id` that names no enabled
+fixed feed is reported by `__main__._unknown_pinned_sources()` as an ERROR
+and a cycle problem every cycle (search template ids do not count). 🟢
 
 The **first plain term** of a group is the group's *primary term*: it is what gets
 substituted into the search templates. Later plain terms widen the local match but
@@ -4680,7 +4753,7 @@ the homelab itself.
   *same* `dedup_key`. 🟡
 
 ### [behavior] How News Is Searched, Matched and Ranked  [confirmed]
-*`behavior/news-search.md` - The end-to-end crawl algorithm - which URLs are built, how a title is matched against a keyword group, how duplicates collapse, and how the shortlist is ordered. - status: active - source: src/news_radar/fetch/, src/news_radar/filter.py, src/news_radar/rank.py, src/news_radar/__main__.py - keywords: crawl, search algorithm, matching, max_age_days, fresh_enough, age cut, match_excerpt, excerpt, _haystack, diacritics, dedup, ranking, freshness, half-life, user-agent, 403, rate limit, edge cases*
+*`behavior/news-search.md` - The end-to-end crawl algorithm - which URLs are built, how a title is matched against a keyword group, how duplicates collapse, and how the shortlist is ordered. - status: active - source: src/news_radar/fetch/, src/news_radar/filter.py, src/news_radar/rank.py, src/news_radar/__main__.py - keywords: crawl, search algorithm, matching, ~source_id, pinned group, max_age_days, fresh_enough, age cut, match_excerpt, excerpt, _haystack, diacritics, dedup, ranking, freshness, half-life, user-agent, 403, rate limit, edge cases*
 
 # How News Is Searched, Matched and Ranked
 
@@ -4699,11 +4772,15 @@ the homelab itself.
    search engine treats it as a phrase.
 4. The result is one flat list of `(url, source_id, keyword_group | None)`.
 
+A group pinned to its feeds with `~source_id` is **not** substituted: every
+hit a template returned would carry the template's id and fail the pin.
+
 Cost is predictable and worth stating out loud: `len(enabled feeds) +
-len(groups) x len(enabled templates)`. Measured on the shipped config: twelve
-enabled feeds, **thirteen** groups and two enabled templates is **38 requests
-per run** (it was 34 at eleven groups; `STM32` and `AI Model Release` cost two
-requests each). That number is the reason `genk` and the `google_news` (hl=vi) template
+len(searched groups) x len(enabled templates)`. Measured on the shipped config
+on 2026-12-04: eleven enabled feeds, **twelve** searched groups (thirteen,
+minus the pinned `AI Model Release`) and two enabled templates is **35
+requests per run**. It was 38 while `AI Model Release` was searched and the
+Vietnamese feeds were on. That number is the reason `genk` and the `google_news` (hl=vi) template
 both ship disabled - adding the five model groups would otherwise have taken the
 cycle from 33 requests to 45, a 36% rise at the two hosts already known to
 throttle first. `build_urls()` is pure, so that number is known before the first
@@ -4739,13 +4816,16 @@ For each item, for each group:
 
 1. **Global filter first.** If any `!` line of `[GLOBAL_FILTER]` matches, the item
    is dropped entirely and no group sees it.
-2. **Any-of.** At least one plain term or `/regex/` of the group must match.
-3. **Required.** Every `+` term of the group must also match.
-4. **Excluded.** No `!` term of the group may match.
+2. **Pinned source.** A group with `~source_id` lines rejects an item whose
+   `source_id` is not among them. A pinned group with no plain term and no
+   regex skips step 3 - its source is the any-of. 🟢
+3. **Any-of.** At least one plain term or `/regex/` of the group must match.
+4. **Required.** Every `+` term of the group must also match.
+5. **Excluded.** No `!` term of the group may match.
 
 **Which text is matched is a property of the source.** By default it is the
 title alone. A source carrying `match_excerpt: true` is matched on
-`title + newline + excerpt` instead - all four rules above, the regexes
+`title + newline + excerpt` instead - the term rules above, the regexes
 included. `__main__._excerpt_sources()` collects those ids and hands the set to
 `select()`; `filter._haystack()` does the joining.
 
@@ -4772,7 +4852,7 @@ marks removed, whitespace collapsed. So `Điện tử` matches `dien tu`, and `E
 matches `esp32`. `/regex/` lines are applied to the **original** title, not the
 folded one, because a regex author is entitled to write their own case rules.
 
-**A regex can only widen a group, never narrow it**, because step 2 above is an
+**A regex can only widen a group, never narrow it**, because step 3 above is an
 any-of across plain terms *and* regexes. That is worth knowing before reaching
 for one to fix a false positive: it will not.
 

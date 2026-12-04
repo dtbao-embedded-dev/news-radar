@@ -19,7 +19,7 @@ _Generated 2026-12-04 - 21 durable doc(s)._
 
 ## What works
 
-### AI Model Release comes from one source (2026-12-04, unreleased)
+### AI Model Release comes from one source (2026-12-04, v0.4.0, live)
 
 The group is pinned to the Opper model-release tracker (`opper_releases`)
 with the new `~source_id` keyword line, and takes every entry of it - no
@@ -27,9 +27,10 @@ term, no regex, no search query. Chosen by measuring four live trackers
 against 15 probe models: Opper listed 12 on their release day, llm-releases.com
 6 (missed MiniMax M4, GLM-5.4, Qwen4). Shipped config + template on the live
 feeds: the group kept 10 stories, all from `opper_releases`, 0 from any other
-source; searches 26 -> 24, cycle 35 requests. 18/18 test files pass. Not yet
-on the homelab - its `config.yaml` and `frequency_words.txt` are local and
-need the feed and the group by hand. See [[news-sources]]. 🟢
+source; searches 26 -> 24, cycle 35 requests. 18/18 test files pass.
+Live on the homelab since 2026-12-04 16:20: first cycle fetched 60 tracker
+entries and kept 10 in the group, every one from `opper_releases`. See
+[[news-sources]]. 🟢
 
 
 ### Messages cluster on headline meaning (2026-10-08, v0.3.0, live)
@@ -1211,18 +1212,31 @@ the ops layer and the summary - and the whole thing is reachable at
 
 ## Current focus
 
-**AI Model Release from exactly one source - built, unreleased, not deployed
-(2026-12-04).** New keyword line `~source_id` pins a group to fixed feeds
-(filter rejects other sources; `build_urls()` skips the group;
-`_unknown_pinned_sources()` logs an ERROR + cycle problem when the id is not
-an enabled feed). The group is now `~opper_releases` / `@10` /
-`=> AI Model Release`, fed by `https://opper.ai/model-releases/rss.xml`.
-**Next:** deploy to the homelab - add the `opper_releases` feed to its
-`config.yaml` and replace the group body in its `frequency_words.txt` (both
-gitignored, back them up first), restart, and confirm the first cycle logs
-`opper_releases` with items and no `pinned to source` error. Watch whether
-image/audio/robotics models (FLUX, Fish Audio, Alpamayo) are wanted; a `!`
-line or a regex on the group would narrow it.
+**v0.4.0 live on the homelab since 2026-12-04 16:20 (ICT) - AI Model Release
+from exactly one source.** New keyword line `~source_id` pins a group to fixed
+feeds (filter rejects other sources; `build_urls()` skips the group;
+`_unknown_pinned_sources()` logs an ERROR + cycle problem when the id is not an
+enabled feed). The group is `~opper_releases` / `@10` / `=> AI Model Release`,
+fed by `https://opper.ai/model-releases/rss.xml`. Deployed by hand: image
+pulled and `up -d` first, then the homelab `config.yaml` (feed added) and
+`frequency_words.txt` (group body replaced) patched - backups
+`*.bak-20261204161748` - `--check` clean, crawl restarted. First cycle:
+`opper_releases 60 item(s)`, the group kept 10, all `[opper_releases]`, no
+`pinned` error.
+
+Seen during the deploy, not caused by it:
+- **The day's cap hid most Opper stories on 12-04 only.** `notify.pick()` caps
+  against the whole day's rows, and the morning's regex-era `AI Model Release`
+  rows (HN, Google News, 0.60-0.79) outrank the tracker's 0.56-0.70. Clears at
+  the next local day; nothing was changed in the store.
+- **`ollama` was recreated by the `up -d`**: `cpus: 2` sat in the homelab
+  compose file since 10-09 but had never been applied to the container.
+- **The summary pin `apodex/apodex-1.1-mini:free` answers 404 again**; the
+  `:free` fallback (`~recursive/flint-latest:free`) wrote every summary, at
+  ~2.5-5.5 min a cycle. Re-pin it.
+- **`r_embedded` answered HTTP 404** in both cycles watched.
+- The log line `search feeds: N item(s) from 13 group(s) x 2 template(s)`
+  still counts the pinned group, so it reads as 26 requests; 24 are sent.
 
 **Summary pin moved to `apodex/apodex-1.1-mini:free` on the homelab
 (2026-10-09 09:40).** OpenRouter withdrew `inclusionai/ling-3.0-flash-sante:free`

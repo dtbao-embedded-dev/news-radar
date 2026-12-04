@@ -9,18 +9,31 @@ updated: 2026-12-04
 
 ## Current focus
 
-**AI Model Release from exactly one source - built, unreleased, not deployed
-(2026-12-04).** New keyword line `~source_id` pins a group to fixed feeds
-(filter rejects other sources; `build_urls()` skips the group;
-`_unknown_pinned_sources()` logs an ERROR + cycle problem when the id is not
-an enabled feed). The group is now `~opper_releases` / `@10` /
-`=> AI Model Release`, fed by `https://opper.ai/model-releases/rss.xml`.
-**Next:** deploy to the homelab - add the `opper_releases` feed to its
-`config.yaml` and replace the group body in its `frequency_words.txt` (both
-gitignored, back them up first), restart, and confirm the first cycle logs
-`opper_releases` with items and no `pinned to source` error. Watch whether
-image/audio/robotics models (FLUX, Fish Audio, Alpamayo) are wanted; a `!`
-line or a regex on the group would narrow it.
+**v0.4.0 live on the homelab since 2026-12-04 16:20 (ICT) - AI Model Release
+from exactly one source.** New keyword line `~source_id` pins a group to fixed
+feeds (filter rejects other sources; `build_urls()` skips the group;
+`_unknown_pinned_sources()` logs an ERROR + cycle problem when the id is not an
+enabled feed). The group is `~opper_releases` / `@10` / `=> AI Model Release`,
+fed by `https://opper.ai/model-releases/rss.xml`. Deployed by hand: image
+pulled and `up -d` first, then the homelab `config.yaml` (feed added) and
+`frequency_words.txt` (group body replaced) patched - backups
+`*.bak-20261204161748` - `--check` clean, crawl restarted. First cycle:
+`opper_releases 60 item(s)`, the group kept 10, all `[opper_releases]`, no
+`pinned` error.
+
+Seen during the deploy, not caused by it:
+- **The day's cap hid most Opper stories on 12-04 only.** `notify.pick()` caps
+  against the whole day's rows, and the morning's regex-era `AI Model Release`
+  rows (HN, Google News, 0.60-0.79) outrank the tracker's 0.56-0.70. Clears at
+  the next local day; nothing was changed in the store.
+- **`ollama` was recreated by the `up -d`**: `cpus: 2` sat in the homelab
+  compose file since 10-09 but had never been applied to the container.
+- **The summary pin `apodex/apodex-1.1-mini:free` answers 404 again**; the
+  `:free` fallback (`~recursive/flint-latest:free`) wrote every summary, at
+  ~2.5-5.5 min a cycle. Re-pin it.
+- **`r_embedded` answered HTTP 404** in both cycles watched.
+- The log line `search feeds: N item(s) from 13 group(s) x 2 template(s)`
+  still counts the pinned group, so it reads as 26 requests; 24 are sent.
 
 **Summary pin moved to `apodex/apodex-1.1-mini:free` on the homelab
 (2026-10-09 09:40).** OpenRouter withdrew `inclusionai/ling-3.0-flash-sante:free`

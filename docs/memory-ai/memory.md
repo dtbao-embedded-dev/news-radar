@@ -7,7 +7,7 @@
 > architecture -> data -> interface -> behavior -> rule (then adr/).
 > Confidence per doc: 🟢 confirmed | 🟡 inferred (verify) | 🔴 gap (needs a human).
 
-_Generated 2026-12-04 - 21 durable doc(s)._
+_Generated 2026-12-12 - 21 durable doc(s)._
 
 ## State (transient)
 
@@ -1211,6 +1211,24 @@ the ops layer and the summary - and the whole thing is reachable at
 > What is being worked on right now. Read first every session; rewrite when the focus shifts. Transient - not a durable fact.
 
 ## Current focus
+
+**Homelab narrowed to AI Model Release alone since 2026-12-12 14:17 (ICT).**
+The operator wants only new-model releases, so the homelab
+`config/frequency_words.txt` now holds that one group (`~opper_releases` /
+`@10`) plus `[GLOBAL_FILTER]`; the other twelve groups are in
+`frequency_words.txt.bak-20261212` beside it. Config only - no code change, no
+release; the repo's `config/frequency_words.txt` still ships all thirteen.
+`--check` clean; first cycle after the restart: 0 search requests (the only
+group is pinned), 60 Opper items matched, 3 kept, all `[opper_releases]`.
+Between 12-05 and 12-12 the group had already been 10/10 Opper entries, all
+real releases. A minute later (14:18) the homelab `config/config.yaml` was
+narrowed to match: every feed but `opper_releases` and both search templates
+(`google_news_en`, `hn_algolia`) set `enabled: false` - backup
+`config.yaml.bak-20261212`. `--check` clean; next cycle fetched 60 items from
+1 source in 0.5 s (was 2,580 from 11 in 8.3 s), 0 templates, 0 failures - so
+the `r_embedded` 404 is no longer seen. Opper is now a single point of
+failure: if it stops, nothing arrives and nothing says so beyond
+`opper_releases ... [failed]` in the log.
 
 **v0.4.0 live on the homelab since 2026-12-04 16:20 (ICT) - AI Model Release
 from exactly one source.** New keyword line `~source_id` pins a group to fixed

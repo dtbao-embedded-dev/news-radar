@@ -3,7 +3,7 @@ title: Storage and Render Layer Contracts
 category: interface
 purpose: Every public signature of the store and render modules - what each writes, what the page is built from, and the row shape that travels between them.
 status: active
-updated: 2026-09-14
+updated: 2026-12-28
 source: src/news_radar/store.py, src/news_radar/render.py, src/news_radar/__main__.py
 confidence: confirmed
 keywords: backup, restore, open_db, migration, schema version, user_version, start_run, finish_run, save, day_matches, run_matches, unreported, mark_reported, prune, to_db, from_db, local_tz, day_bounds, write, StoreError, SCHEMA_VERSION, seen set, retention, index.html, day snapshot
@@ -31,6 +31,7 @@ Imports `sqlite3`, `json`, `pathlib` and `item.dedup_key`. Nothing else.
 | `day_matches(conn, start_utc, end_utc)` | `{label: [row]}` | Only labels that have rows. See the row shape below |
 | `run_matches(conn, run_id)` | `{label: [row]}` | The same row shape for one run - what a notification is built from |
 | `unreported(conn, dedup_keys, channel)` | `[dedup_key]` | The seen-set diff, in the caller's order. `[]` for an empty input |
+| `reported_titles(conn, channel, source_ids)` | `[title]` | Every title this channel was sent that one of the sources carried, over the whole store. `[]` for no source. For release trackers - see [[similar]] |
 | `mark_reported(conn, dedup_keys, channel, when)` | `None` | Idempotent - `INSERT OR IGNORE` |
 | `unsummarised(conn, dedup_keys)` | `[dedup_key]` | Those with `ai_summary IS NULL`, in the caller's order. `""` counts as summarised - see [[ai-summary]] |
 | `save_summaries(conn, summaries)` | `int` | `{dedup_key: text}` onto `items.ai_summary`. Writes `""` too: that is the record of having asked |

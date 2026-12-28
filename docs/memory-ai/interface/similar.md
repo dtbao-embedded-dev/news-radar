@@ -87,16 +87,30 @@ crawl container through the compose network gave 0.860 for the measured pair in
 The homelab cannot reach the DGX (`172.16.0.194`), so the model has to run on
 the homelab itself.
 
-## Pinned groups are left out (v0.4.1)
+## Pinned groups go by model name instead (v0.4.1, v0.5.0)
 
-**A pinned group is never clustered.** `__main__._tracker_labels()` passes every
-group with a `~source_id` as `distinct`, and `pick()` makes each of its rows its
-own event. A tracker's entries are one per model and titled `<Model> - <Vendor>`,
-so the word rule joined `Claude Opus 5.6` with `Claude Sonnet 5.6` (3 of 5 words)
-and the cosine rule joined `GPT-Ada` with `GPT-6.2 Cyber` (0.805). Replayed over
-the live feed on 2026-12-28, 62 titles made 45 clusters; `similar` off still
-made 50. Two pinned feeds listing one model under different titles are two
-messages. 🟢 Their headlines are not embedded either.
+A group with a `~source_id` is never clustered, and its headlines are not
+embedded. A tracker titles its entries `<Model> - <Vendor>`, so the word rule
+joined `Claude Opus 5.6` with `Claude Sonnet 5.6` (3 of 5 words) and the cosine
+rule joined `GPT-Ada` with `GPT-6.2 Cyber` (0.805).
+
+Its event is the model. `__main__._trackers()` gives `{label: [source_id]}`,
+`_plan_channel()` turns that into `{label: names already sent on this channel}`
+from `store.reported_titles()`, and `notify.pick()` groups the rows by
+`item.model_name()`: one message per name, none for a name already sent. 🟢
+
+- `model_name()` drops ` — Vendor`, `Vendor: ` and trailing lowercase brackets
+  (`(moonshotai)`, `(free)`), then everything but letters and digits. `(1214)`
+  and `(Persistent)` are part of a name and stay.
+- The history lookup is needed because trackers date one model days apart (Kimi
+  K3.2 Flash: 12-21, 12-22, 12-25), so the row that was sent can leave
+  `max_age_days` while another tracker's row is still inside. It reaches back
+  as far as `storage.retention_days`.
+- **Selection only.** The store and the page keep one row per tracker, each row
+  is summarised on its own, and the `N kept` log line counts rows, not models.
+- **Limit:** a model the trackers name differently is two messages (`Amazon
+  Ergo` / `Ergo 1.0`, `Molmo 3` / `Molmo 3 4B`, both before 12-07). None was
+  found among the 80 names dated 12-07..12-28. 🟡
 
 ## Known limits
 

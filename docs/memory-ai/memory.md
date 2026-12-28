@@ -2719,7 +2719,7 @@ Python in this project. See [[config-and-env]] for the full key list.
 | `NEWS_RADAR_HOME` set to a path that does not exist | Docker **creates** it, as `root`, and the container gets empty directories | Loud, not silent: `config file not found: /app/config/config.yaml`, exit `1`, restart loop. But it also leaves root-owned directories on the host that the operator cannot `rm` without `sudo` - measured |
 
 ### [data] News Sources and Search Paths  [confirmed]
-*`data/news-sources.md` - Every source news-radar pulls from - the fixed feed list, the keyword-driven search URL templates, and what each one returns. - status: active - source: config/config.yaml.example, src/news_radar/fetch/feeds.py, src/news_radar/fetch/search.py - keywords: sources, feeds, opper_releases, opper, model releases, RSS, Atom, match_excerpt, gh_trending, openai, huggingface, esp_idf_releases, cnx_esp32, hnrss, lobste.rs, hackaday, lwn, reddit, vnexpress, genk, tinhte, google news rss, hn algolia, search url, user-agent*
+*`data/news-sources.md` - Every source news-radar pulls from - the fixed feed list, the keyword-driven search URL templates, and what each one returns. - status: active - source: config/config.yaml.example, src/news_radar/fetch/feeds.py, src/news_radar/fetch/search.py - keywords: sources, feeds, opper_releases, models_dev, models.dev, vakati_releases, vakati, openrouter rss, opper, model releases, RSS, Atom, match_excerpt, gh_trending, openai, huggingface, esp_idf_releases, cnx_esp32, hnrss, lobste.rs, hackaday, lwn, reddit, vnexpress, genk, tinhte, google news rss, hn algolia, search url, user-agent*
 
 # News Sources and Search Paths
 
@@ -2748,13 +2748,18 @@ one is a config edit, never a code edit.
 | `huggingface` | Hugging Face Blog | `https://huggingface.co/blog/feed.xml` | RSS 2.0 | en | ~860 entries every fetch. **Carries no descriptions at all**, so `match_excerpt` would be inert here even if set |
 | `esp_idf_releases` | ESP-IDF Releases | `https://github.com/espressif/esp-idf/releases.atom` | Atom | en | Always the same ten releases, old point releases included, and none of them ages out. At a 12 h half-life anything older than ~2 days scores 0 for freshness, so all ten score identically - weight 1.0 put ten of them in the ESP32 group's twelve slots. Weighted 0.8, only a genuinely fresh release clears the cut, which is the wanted behaviour and means the source shows nothing on a quiet week |
 | `cnx_esp32` | CNX Software (ESP32) | `https://www.cnx-software.com/tag/esp32/feed/` | RSS 2.0 | en | Already narrowed by the source's own tag: 27 of 32 entries matched a shipped group on 2026-09-07 |
-| `opper_releases` | Opper Model Releases | `https://opper.ai/model-releases/rss.xml` | RSS 2.0 | en | **The only source of the `AI Model Release` group** (`~opper_releases` in the keyword file, since 2026-12-04). 60 entries, one per model, titled `<Model> — <Vendor>`, dated day-level at 12:00 UTC, description `<Vendor> released <Model> on <date>.` plus sometimes an Artificial Analysis index. ~3 a day, 10 on a busy one; covers image/audio/robotics models too. Chosen over llm-releases.com, vakati-tech and Simon Willison's `llm-release` tag - see *Model releases: one source* below |
+| `opper_releases` | Opper Model Releases | `https://opper.ai/model-releases/rss.xml` | RSS 2.0 | en | **One of the three sources of the `AI Model Release` group** (alone from 2026-12-04 to 12-28). 60 entries, one per model, titled `<Model> — <Vendor>`, dated day-level at 12:00 UTC, description `<Vendor> released <Model> on <date>.` plus sometimes an Artificial Analysis index. ~3 a day, 10 on a busy one; covers image/audio/robotics models too. Chosen over llm-releases.com, vakati-tech and Simon Willison's `llm-release` tag - see *Model releases: three trackers* below |
+| `models_dev` | models.dev | `https://models.dev/rss.xml` | RSS 2.0 | en | Second source of the group since 2026-12-28. 50 entries (~5 weeks), titled with the bare model name, dated midnight UTC, with a one-line description. Open-source database, `github.com/anomalyco/models.dev` (MIT, 8.1k stars): each listing is a commit. Mostly language models |
+| `vakati_releases` | Vakati New Models | `https://vakati-tech.ai/new-models/feed.xml` | RSS 2.0 | en | Third source since 2026-12-28. 50 entries (~7 weeks) of new OpenRouter listings, titled `<Model> (<vendor slug>)`, dated to the minute, price and context in the description. Built from OpenRouter: 48 of 48 base models in its span, none missing |
 
 Each entry in `config.yaml` carries an `id`, a `name`, a `url`, `enabled`, and an
 optional `rank_weight` (default `1.0`) that feeds the ranking in
 [[news-search]].
 
-## Model releases: one source
+## Model releases: three trackers
+
+Opper was the only one from 2026-12-04; `models_dev` and `vakati_releases` joined
+on 2026-12-28.
 
 Measured 2026-12-04, four live trackers against 15 probe models of the
 previous fortnight (first date each listed it):
@@ -2777,6 +2782,28 @@ Re-measured 2026-12-28 on the live homelab, entries dated 12-07..12-25: 🟢
   Fast. Also missing, outside OpenRouter: Seed 2.2 Turbo (ByteDance),
   SenseNova 6.9 Flash. No Anthropic, OpenAI, Google, Meta, Mistral, DeepSeek or
   Moonshot model on that list was missing.
+
+**Which trackers were added, and why** (2026-12-28, 29 probes: the 19 OpenRouter
+models since 12-07 plus 10 reported elsewhere): 🟢
+
+| Feeds | Probes covered |
+|-------|----------------|
+| Opper | 14 |
+| Opper + vakati | 19 |
+| Opper + models.dev | 20 |
+| all three | 23 |
+
+- **models.dev is the most reliable of the three**, by its git history: 10 of 12
+  December releases were committed on the release day, SubQ Savant 1.5 a day
+  later and SenseNova 6.9 Flash three days later.
+- **Not covered by any:** ZONOS3-Small, Hy Image 3.5, HappyOyster 1.5, Midjourney
+  V9, Suno v6.1, and Muse Video 2 (Opper listed it, then dropped it).
+- **Looked at and not used:** OpenRouter's own feed
+  (`openrouter.ai/api/v1/models?use_rss=true`, the drop-in if vakati stops, but
+  one entry per `(batch)`/`(TEE)`/`(free)` variant); `newaimodels.org` (widest,
+  134 entries in December, no feed); `llm-releases.com` (mixes in retirements and
+  price notes); DemandSphere's tracker feed (20 entries, flagships only);
+  `artificialanalysis.ai`, `llmgateway.io`, `pricepertoken.com` (no feed).
 
 Before this the group was two headline regexes over every source; they
 caught write-ups of a launch (mostly `google_news_en`) and missed any title
@@ -3113,7 +3140,7 @@ someone chose it.
 | `app.timezone` | str | `Asia/Ho_Chi_Minh` | Timezone used when rendering timestamps; storage stays UTC |
 | `schedule.interval_minutes` | int | `30` *(template ships `10`)* | Sleep between crawls in the in-process loop. The default stays at the half-hour an upgrade inherits - an absent `schedule` section must not triple a running deployment's request rate. A cycle costs 35-57 s for the shipped 22 requests, so ten minutes still leaves the process idle most of the interval; what it does change is the traffic at the two hosts that throttle first, Google News and HN Algolia |
 | `schedule.run_on_start` | bool | `true` | Crawl immediately on container start instead of waiting one interval |
-| `feeds[]` | list | `[]` *(template ships 13)* | Fixed feeds - see [[news-sources]] |
+| `feeds[]` | list | `[]` *(template ships 16)* | Fixed feeds - see [[news-sources]] |
 | `feeds[].id` | str | - | Stable id; used in `sources`, in the report, and as the `reported` key |
 | `feeds[].name` | str | - | Display name on the page |
 | `feeds[].url` | str | - | Feed URL |
@@ -3212,14 +3239,15 @@ neither a plain term, a labelled regex nor a labelled `~source_id` is refused.
 A group with a `~source_id` and a `=> Label` may have **no term and no regex**:
 every entry of its feed(s) then belongs to it (`+`/`!` lines still apply). This
 is for a source that already did the finding - the shipped `AI Model Release`
-group is `~opper_releases`, `@10`, `=> AI Model Release` and nothing else.
+group is `~opper_releases`, `~models_dev`, `~vakati_releases`, `@10` and
+`=> AI Model Release`, nothing else.
 Search templates skip a pinned group, because every hit they returned would
 carry the template's id and be rejected. A `~source_id` that names no enabled
 fixed feed is reported by `__main__._unknown_pinned_sources()` as an ERROR
 and a cycle problem every cycle (search template ids do not count). 🟢
 
-A pinned group is never clustered, so each entry is its own message - see
-[[similar]]. A deployment that runs a tracker group **alone** wants
+A pinned group is never clustered: each model is one message, however many of
+its feeds list it - see [[similar]]. A deployment that runs a tracker group **alone** wants
 `rank.max_age_days: 7` and `@0`: at `1` an entry the tracker lists more than a
 day after its release date is never reported, and over a week's window `@10` is
 spent by entries already sent. `max_age_days` is global, so beside news groups
@@ -3444,7 +3472,7 @@ chain it drives.
   it is asked.
 
 ### [interface] Notification Channels - Telegram and Discord  [confirmed]
-*`interface/notify-channels.md` - Every public signature of the notify layer, the exact contract with the Telegram Bot API and a Discord webhook, and how a run decides what to send. - status: active - source: src/news_radar/ops.py, src/news_radar/notify/__init__.py, src/news_radar/notify/telegram.py, src/news_radar/notify/discord.py, src/news_radar/__main__.py, src/news_radar/fetch/http.py - keywords: distinct, _tracker_labels, pinned group, alert, Health, ALERT_AFTER, stamp, TIME_FMT, NO_TIME, published_at, timestamp, telegram, sendMessage, bot token, chat_id, discord, webhook, content, 429, retry_after, Retry-After, rate limit, NOTIFY_INTERVAL_MS, one message per story, message format, 4096, 2000, messages, pick, cluster, caps, daily cap, budget, jaccard, near-duplicate, vectors, threshold, similar, clip, SendResult, report.mode, incremental, current, daily, seen set*
+*`interface/notify-channels.md` - Every public signature of the notify layer, the exact contract with the Telegram Bot API and a Discord webhook, and how a run decides what to send. - status: active - source: src/news_radar/ops.py, src/news_radar/notify/__init__.py, src/news_radar/notify/telegram.py, src/news_radar/notify/discord.py, src/news_radar/__main__.py, src/news_radar/fetch/http.py - keywords: trackers, _trackers, model_name, reported_titles, pinned group, alert, Health, ALERT_AFTER, stamp, TIME_FMT, NO_TIME, published_at, timestamp, telegram, sendMessage, bot token, chat_id, discord, webhook, content, 429, retry_after, Retry-After, rate limit, NOTIFY_INTERVAL_MS, one message per story, message format, 4096, 2000, messages, pick, cluster, caps, daily cap, budget, jaccard, near-duplicate, vectors, threshold, similar, clip, SendResult, report.mode, incremental, current, daily, seen set*
 
 # Notification Channels - Telegram and Discord
 
@@ -3470,7 +3498,7 @@ with nothing installed and nothing configured.
 | Signature | Returns | Notes |
 |-----------|---------|-------|
 | `cluster(rows, vectors=None, threshold=None)` | `[[row]]` | Near-duplicate headlines about one event, grouped. Best-first in and out; a selection step, never an identity one. `vectors` (`{dedup_key: unit vector}`) adds a cosine link, never removes one - see [[similar]] |
-| `pick(rows_by_label, labels, keys=None, caps=None, vectors=None, threshold=None, distinct=())` | `[(label, [row])]` | Group order, one message per event, the day's `@n` budget, the seen-set diff, and one appearance per story. Empty groups dropped. Labels in `distinct` - the pinned groups, from `__main__._tracker_labels()` - are not clustered, see [[similar]] |
+| `pick(rows_by_label, labels, keys=None, caps=None, vectors=None, threshold=None, trackers=None)` | `[(label, [row])]` | Group order, one message per event, the day's `@n` budget, the seen-set diff, and one appearance per story. Empty groups dropped. `trackers` is `{label: model names already sent}` for the pinned groups: one message per `item.model_name()` instead of clustering, see [[similar]] |
 | `messages(blocks, limit)` | `[(text, keys)]` | `blocks` is `[(header, [(line, key)])]`. **One message per story**, header included, each text under `limit` |
 | `clip(text, limit=TITLE_MAX)` | `str` | Ellipsis when it had to cut |
 | `stamp(moment, tz)` | `str` | `published_at` as `TIME_FMT` (`%H:%M %d/%m`), or `NO_TIME` (`--`) |
@@ -4277,6 +4305,7 @@ Imports `sqlite3`, `json`, `pathlib` and `item.dedup_key`. Nothing else.
 | `day_matches(conn, start_utc, end_utc)` | `{label: [row]}` | Only labels that have rows. See the row shape below |
 | `run_matches(conn, run_id)` | `{label: [row]}` | The same row shape for one run - what a notification is built from |
 | `unreported(conn, dedup_keys, channel)` | `[dedup_key]` | The seen-set diff, in the caller's order. `[]` for an empty input |
+| `reported_titles(conn, channel, source_ids)` | `[title]` | Every title this channel was sent that one of the sources carried, over the whole store. `[]` for no source. For release trackers - see [[similar]] |
 | `mark_reported(conn, dedup_keys, channel, when)` | `None` | Idempotent - `INSERT OR IGNORE` |
 | `unsummarised(conn, dedup_keys)` | `[dedup_key]` | Those with `ai_summary IS NULL`, in the caller's order. `""` counts as summarised - see [[ai-summary]] |
 | `save_summaries(conn, summaries)` | `int` | `{dedup_key: text}` onto `items.ai_summary`. Writes `""` too: that is the record of having asked |
@@ -4827,16 +4856,30 @@ crawl container through the compose network gave 0.860 for the measured pair in
 The homelab cannot reach the DGX (`172.16.0.194`), so the model has to run on
 the homelab itself.
 
-## Pinned groups are left out (v0.4.1)
+## Pinned groups go by model name instead (v0.4.1, v0.5.0)
 
-**A pinned group is never clustered.** `__main__._tracker_labels()` passes every
-group with a `~source_id` as `distinct`, and `pick()` makes each of its rows its
-own event. A tracker's entries are one per model and titled `<Model> - <Vendor>`,
-so the word rule joined `Claude Opus 5.6` with `Claude Sonnet 5.6` (3 of 5 words)
-and the cosine rule joined `GPT-Ada` with `GPT-6.2 Cyber` (0.805). Replayed over
-the live feed on 2026-12-28, 62 titles made 45 clusters; `similar` off still
-made 50. Two pinned feeds listing one model under different titles are two
-messages. 🟢 Their headlines are not embedded either.
+A group with a `~source_id` is never clustered, and its headlines are not
+embedded. A tracker titles its entries `<Model> - <Vendor>`, so the word rule
+joined `Claude Opus 5.6` with `Claude Sonnet 5.6` (3 of 5 words) and the cosine
+rule joined `GPT-Ada` with `GPT-6.2 Cyber` (0.805).
+
+Its event is the model. `__main__._trackers()` gives `{label: [source_id]}`,
+`_plan_channel()` turns that into `{label: names already sent on this channel}`
+from `store.reported_titles()`, and `notify.pick()` groups the rows by
+`item.model_name()`: one message per name, none for a name already sent. 🟢
+
+- `model_name()` drops ` — Vendor`, `Vendor: ` and trailing lowercase brackets
+  (`(moonshotai)`, `(free)`), then everything but letters and digits. `(1214)`
+  and `(Persistent)` are part of a name and stay.
+- The history lookup is needed because trackers date one model days apart (Kimi
+  K3.2 Flash: 12-21, 12-22, 12-25), so the row that was sent can leave
+  `max_age_days` while another tracker's row is still inside. It reaches back
+  as far as `storage.retention_days`.
+- **Selection only.** The store and the page keep one row per tracker, each row
+  is summarised on its own, and the `N kept` log line counts rows, not models.
+- **Limit:** a model the trackers name differently is two messages (`Amazon
+  Ergo` / `Ergo 1.0`, `Molmo 3` / `Molmo 3 4B`, both before 12-07). None was
+  found among the 80 names dated 12-07..12-28. 🟡
 
 ## Known limits
 

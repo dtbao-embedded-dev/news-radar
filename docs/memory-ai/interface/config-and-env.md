@@ -35,7 +35,7 @@ someone chose it.
 | `app.timezone` | str | `Asia/Ho_Chi_Minh` | Timezone used when rendering timestamps; storage stays UTC |
 | `schedule.interval_minutes` | int | `30` *(template ships `10`)* | Sleep between crawls in the in-process loop. The default stays at the half-hour an upgrade inherits - an absent `schedule` section must not triple a running deployment's request rate. A cycle costs 35-57 s for the shipped 22 requests, so ten minutes still leaves the process idle most of the interval; what it does change is the traffic at the two hosts that throttle first, Google News and HN Algolia |
 | `schedule.run_on_start` | bool | `true` | Crawl immediately on container start instead of waiting one interval |
-| `feeds[]` | list | `[]` *(template ships 13)* | Fixed feeds - see [[news-sources]] |
+| `feeds[]` | list | `[]` *(template ships 16)* | Fixed feeds - see [[news-sources]] |
 | `feeds[].id` | str | - | Stable id; used in `sources`, in the report, and as the `reported` key |
 | `feeds[].name` | str | - | Display name on the page |
 | `feeds[].url` | str | - | Feed URL |
@@ -134,14 +134,15 @@ neither a plain term, a labelled regex nor a labelled `~source_id` is refused.
 A group with a `~source_id` and a `=> Label` may have **no term and no regex**:
 every entry of its feed(s) then belongs to it (`+`/`!` lines still apply). This
 is for a source that already did the finding - the shipped `AI Model Release`
-group is `~opper_releases`, `@10`, `=> AI Model Release` and nothing else.
+group is `~opper_releases`, `~models_dev`, `~vakati_releases`, `@10` and
+`=> AI Model Release`, nothing else.
 Search templates skip a pinned group, because every hit they returned would
 carry the template's id and be rejected. A `~source_id` that names no enabled
 fixed feed is reported by `__main__._unknown_pinned_sources()` as an ERROR
 and a cycle problem every cycle (search template ids do not count). 🟢
 
-A pinned group is never clustered, so each entry is its own message - see
-[[similar]]. A deployment that runs a tracker group **alone** wants
+A pinned group is never clustered: each model is one message, however many of
+its feeds list it - see [[similar]]. A deployment that runs a tracker group **alone** wants
 `rank.max_age_days: 7` and `@0`: at `1` an entry the tracker lists more than a
 day after its release date is never reported, and over a week's window `@10` is
 spent by entries already sent. `max_age_days` is global, so beside news groups

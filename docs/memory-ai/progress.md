@@ -1,6 +1,6 @@
 ---
 title: Progress
-updated: 2026-12-04
+updated: 2026-12-28
 ---
 
 # Progress
@@ -8,6 +8,13 @@ updated: 2026-12-04
 > Current delivery state - what works, what's left, known issues. Update at every checkpoint (feature shipped, milestone, direction change).
 
 ## What works
+
+### A pinned group sends every entry (2026-12-28, v0.4.1, live)
+
+Groups pinned with `~source_id` skip clustering, so two models of one vendor are
+two messages. With `max_age_days: 7` and `@0` on the homelab, the live feed plus
+the live sent-list gave 7 sends; `@10` gave 5, and the old clustering gave 3, so
+all three changes were needed. 18/18 test files pass. See [[similar]]. 🟢
 
 ### AI Model Release comes from one source (2026-12-04, v0.4.0, live)
 

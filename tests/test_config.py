@@ -450,7 +450,7 @@ if example.is_file():
     # not quietly widen matching for a source that did not ask - see
     # filter._haystack() for the 42% of noise that would follow.
     check("the template ships the full source list",
-          len(shipped.get("feeds") or []) == 14,
+          len(shipped.get("feeds") or []) == 16,
           "{} feed(s)".format(len(shipped.get("feeds") or [])))
     # A `~id` in the keyword file is a reference into this list. One that
     # names no enabled feed leaves its group empty for good, so the two

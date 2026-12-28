@@ -7,7 +7,7 @@ updated: 2026-12-28
 source: config/config.yaml.example, src/news_radar/fetch/feeds.py, src/news_radar/fetch/search.py
 confidence: confirmed
 verified_at: 2026-12-28
-keywords: sources, feeds, opper_releases, opper, model releases, RSS, Atom, match_excerpt, gh_trending, openai, huggingface, esp_idf_releases, cnx_esp32, hnrss, lobste.rs, hackaday, lwn, reddit, vnexpress, genk, tinhte, google news rss, hn algolia, search url, user-agent
+keywords: sources, feeds, opper_releases, models_dev, models.dev, vakati_releases, vakati, openrouter rss, opper, model releases, RSS, Atom, match_excerpt, gh_trending, openai, huggingface, esp_idf_releases, cnx_esp32, hnrss, lobste.rs, hackaday, lwn, reddit, vnexpress, genk, tinhte, google news rss, hn algolia, search url, user-agent
 order: 1
 ---
 
@@ -38,13 +38,18 @@ one is a config edit, never a code edit.
 | `huggingface` | Hugging Face Blog | `https://huggingface.co/blog/feed.xml` | RSS 2.0 | en | ~860 entries every fetch. **Carries no descriptions at all**, so `match_excerpt` would be inert here even if set |
 | `esp_idf_releases` | ESP-IDF Releases | `https://github.com/espressif/esp-idf/releases.atom` | Atom | en | Always the same ten releases, old point releases included, and none of them ages out. At a 12 h half-life anything older than ~2 days scores 0 for freshness, so all ten score identically - weight 1.0 put ten of them in the ESP32 group's twelve slots. Weighted 0.8, only a genuinely fresh release clears the cut, which is the wanted behaviour and means the source shows nothing on a quiet week |
 | `cnx_esp32` | CNX Software (ESP32) | `https://www.cnx-software.com/tag/esp32/feed/` | RSS 2.0 | en | Already narrowed by the source's own tag: 27 of 32 entries matched a shipped group on 2026-09-07 |
-| `opper_releases` | Opper Model Releases | `https://opper.ai/model-releases/rss.xml` | RSS 2.0 | en | **The only source of the `AI Model Release` group** (`~opper_releases` in the keyword file, since 2026-12-04). 60 entries, one per model, titled `<Model> — <Vendor>`, dated day-level at 12:00 UTC, description `<Vendor> released <Model> on <date>.` plus sometimes an Artificial Analysis index. ~3 a day, 10 on a busy one; covers image/audio/robotics models too. Chosen over llm-releases.com, vakati-tech and Simon Willison's `llm-release` tag - see *Model releases: one source* below |
+| `opper_releases` | Opper Model Releases | `https://opper.ai/model-releases/rss.xml` | RSS 2.0 | en | **One of the three sources of the `AI Model Release` group** (alone from 2026-12-04 to 12-28). 60 entries, one per model, titled `<Model> — <Vendor>`, dated day-level at 12:00 UTC, description `<Vendor> released <Model> on <date>.` plus sometimes an Artificial Analysis index. ~3 a day, 10 on a busy one; covers image/audio/robotics models too. Chosen over llm-releases.com, vakati-tech and Simon Willison's `llm-release` tag - see *Model releases: three trackers* below |
+| `models_dev` | models.dev | `https://models.dev/rss.xml` | RSS 2.0 | en | Second source of the group since 2026-12-28. 50 entries (~5 weeks), titled with the bare model name, dated midnight UTC, with a one-line description. Open-source database, `github.com/anomalyco/models.dev` (MIT, 8.1k stars): each listing is a commit. Mostly language models |
+| `vakati_releases` | Vakati New Models | `https://vakati-tech.ai/new-models/feed.xml` | RSS 2.0 | en | Third source since 2026-12-28. 50 entries (~7 weeks) of new OpenRouter listings, titled `<Model> (<vendor slug>)`, dated to the minute, price and context in the description. Built from OpenRouter: 48 of 48 base models in its span, none missing |
 
 Each entry in `config.yaml` carries an `id`, a `name`, a `url`, `enabled`, and an
 optional `rank_weight` (default `1.0`) that feeds the ranking in
 [[news-search]].
 
-## Model releases: one source
+## Model releases: three trackers
+
+Opper was the only one from 2026-12-04; `models_dev` and `vakati_releases` joined
+on 2026-12-28.
 
 Measured 2026-12-04, four live trackers against 15 probe models of the
 previous fortnight (first date each listed it):
@@ -67,6 +72,28 @@ Re-measured 2026-12-28 on the live homelab, entries dated 12-07..12-25: 🟢
   Fast. Also missing, outside OpenRouter: Seed 2.2 Turbo (ByteDance),
   SenseNova 6.9 Flash. No Anthropic, OpenAI, Google, Meta, Mistral, DeepSeek or
   Moonshot model on that list was missing.
+
+**Which trackers were added, and why** (2026-12-28, 29 probes: the 19 OpenRouter
+models since 12-07 plus 10 reported elsewhere): 🟢
+
+| Feeds | Probes covered |
+|-------|----------------|
+| Opper | 14 |
+| Opper + vakati | 19 |
+| Opper + models.dev | 20 |
+| all three | 23 |
+
+- **models.dev is the most reliable of the three**, by its git history: 10 of 12
+  December releases were committed on the release day, SubQ Savant 1.5 a day
+  later and SenseNova 6.9 Flash three days later.
+- **Not covered by any:** ZONOS3-Small, Hy Image 3.5, HappyOyster 1.5, Midjourney
+  V9, Suno v6.1, and Muse Video 2 (Opper listed it, then dropped it).
+- **Looked at and not used:** OpenRouter's own feed
+  (`openrouter.ai/api/v1/models?use_rss=true`, the drop-in if vakati stops, but
+  one entry per `(batch)`/`(TEE)`/`(free)` variant); `newaimodels.org` (widest,
+  134 entries in December, no feed); `llm-releases.com` (mixes in retirements and
+  price notes); DemandSphere's tracker feed (20 entries, flagships only);
+  `artificialanalysis.ai`, `llmgateway.io`, `pricepertoken.com` (no feed).
 
 Before this the group was two headline regexes over every source; they
 caught write-ups of a launch (mostly `google_news_en`) and missed any title

@@ -289,13 +289,13 @@ if shipped.is_file():
     check("...but not a Show HN with nothing to do with AI",
           not repos.regexes[0].search("Show HN: Md2pdf - Markdown to PDF"))
 
-    # Model releases come from one tracker and nowhere else: the group is
-    # pinned to that feed and takes every entry of it. Its titles are
+    # Model releases come from the trackers and nowhere else: the group is
+    # pinned to those feeds and takes every entry of them. Its titles are
     # `<Model> - <Vendor>`, which no headline regex could have matched
     # reliably (`MiniMax M4 - MiniMax` names no version scheme and no verb).
     release = by_label["AI Model Release"]
-    eq("the model-release group is pinned to one source",
-       release.sources, ["opper_releases"])
+    eq("the model-release group is pinned to the three trackers",
+       release.sources, ["opper_releases", "models_dev", "vakati_releases"])
     eq("...and takes every entry of it - no term", release.terms, [])
     eq("...and no regex", release.regexes, [])
 

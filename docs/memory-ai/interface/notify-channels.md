@@ -6,7 +6,7 @@ status: active
 updated: 2026-12-28
 source: src/news_radar/ops.py, src/news_radar/notify/__init__.py, src/news_radar/notify/telegram.py, src/news_radar/notify/discord.py, src/news_radar/__main__.py, src/news_radar/fetch/http.py
 confidence: confirmed
-keywords: distinct, _tracker_labels, pinned group, alert, Health, ALERT_AFTER, stamp, TIME_FMT, NO_TIME, published_at, timestamp, telegram, sendMessage, bot token, chat_id, discord, webhook, content, 429, retry_after, Retry-After, rate limit, NOTIFY_INTERVAL_MS, one message per story, message format, 4096, 2000, messages, pick, cluster, caps, daily cap, budget, jaccard, near-duplicate, vectors, threshold, similar, clip, SendResult, report.mode, incremental, current, daily, seen set
+keywords: trackers, _trackers, model_name, reported_titles, pinned group, alert, Health, ALERT_AFTER, stamp, TIME_FMT, NO_TIME, published_at, timestamp, telegram, sendMessage, bot token, chat_id, discord, webhook, content, 429, retry_after, Retry-After, rate limit, NOTIFY_INTERVAL_MS, one message per story, message format, 4096, 2000, messages, pick, cluster, caps, daily cap, budget, jaccard, near-duplicate, vectors, threshold, similar, clip, SendResult, report.mode, incremental, current, daily, seen set
 order: 3
 ---
 
@@ -34,7 +34,7 @@ with nothing installed and nothing configured.
 | Signature | Returns | Notes |
 |-----------|---------|-------|
 | `cluster(rows, vectors=None, threshold=None)` | `[[row]]` | Near-duplicate headlines about one event, grouped. Best-first in and out; a selection step, never an identity one. `vectors` (`{dedup_key: unit vector}`) adds a cosine link, never removes one - see [[similar]] |
-| `pick(rows_by_label, labels, keys=None, caps=None, vectors=None, threshold=None, distinct=())` | `[(label, [row])]` | Group order, one message per event, the day's `@n` budget, the seen-set diff, and one appearance per story. Empty groups dropped. Labels in `distinct` - the pinned groups, from `__main__._tracker_labels()` - are not clustered, see [[similar]] |
+| `pick(rows_by_label, labels, keys=None, caps=None, vectors=None, threshold=None, trackers=None)` | `[(label, [row])]` | Group order, one message per event, the day's `@n` budget, the seen-set diff, and one appearance per story. Empty groups dropped. `trackers` is `{label: model names already sent}` for the pinned groups: one message per `item.model_name()` instead of clustering, see [[similar]] |
 | `messages(blocks, limit)` | `[(text, keys)]` | `blocks` is `[(header, [(line, key)])]`. **One message per story**, header included, each text under `limit` |
 | `clip(text, limit=TITLE_MAX)` | `str` | Ellipsis when it had to cut |
 | `stamp(moment, tz)` | `str` | `published_at` as `TIME_FMT` (`%H:%M %d/%m`), or `NO_TIME` (`--`) |

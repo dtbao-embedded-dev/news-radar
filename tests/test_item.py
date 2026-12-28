@@ -186,6 +186,31 @@ eq("the excerpt is not part of the dedup key",
                               excerpt="two")))
 
 
+# --- model_name: one model under three trackers' titles --------------------
+
+# Real titles, 2026-12-28: Opper, vakati-tech, models.dev.
+for want, titles in {
+        "kimik32flash": ("Kimi K3.2 Flash \u2014 Moonshot",
+                         "Kimi K3.2 Flash (moonshotai)", "Kimi K3.2 Flash"),
+        "deepseekv41flash1214": ("DeepSeek V4.1 Flash (1214) \u2014 DeepSeek",
+                                 "DeepSeek V4.1 Flash 1214 (deepseek)",
+                                 "DeepSeek V4.1 Flash 1214"),
+        "qwen435ba3b": ("Qwen4 35B A3B \u2014 Alibaba", "Qwen4 35B A3B (qwen)",
+                        "Qwen4 35B-A3B"),
+        "juice1": ("MagicPath: Juice 1 (juice)", "Juice 1"),
+        "toolcall": ("Toolcall (free) (scaledown)", "Toolcall")}.items():
+    eq("one name for every spelling of " + titles[-1],
+       {mod.model_name(t) for t in titles}, {want})
+check("a sibling model keeps its own name",
+      len({mod.model_name(t) for t in (
+          "Claude Opus 5.6 \u2014 Anthropic", "Claude Sonnet 5.6 \u2014 Anthropic",
+          "GPT-6.3 Astra \u2014 OpenAI", "GPT-6.3 Astra (Persistent) \u2014 OpenAI",
+          "Nemotron 3.5 Decision \u2014 NVIDIA",
+          "Nemotron 3.5 Decision 8B \u2014 NVIDIA")}) == 6)
+eq("a name outside ASCII is still a name", mod.model_name("\u6df7\u5143 4 (tencent)"),
+   "\u6df7\u51434")
+
+
 # --------------------------------------------------------------------------
 
 if FAILURES:

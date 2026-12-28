@@ -382,7 +382,8 @@ def _vectors(cfg, rows, labels):
         return {}
 
 
-def _plan_channel(conn, cfg, name, rows, labels, caps, vectors=None):
+def _plan_channel(conn, cfg, name, rows, labels, caps, vectors=None,
+                  distinct=()):
     """One channel's message plan: the seen-set diff, then `notify.pick()`.
 
     On the calling thread, because it reads the store and a SQLite connection
@@ -397,7 +398,7 @@ def _plan_channel(conn, cfg, name, rows, labels, caps, vectors=None):
                  for row in rows.get(label) or []]
         keys = set(store.unreported(conn, every, name))
     return notify.pick(rows, labels, keys, caps, vectors,
-                       cfg.get("similar.threshold"))
+                       cfg.get("similar.threshold"), distinct)
 
 
 def _send_side_by_side(cfg, plans, tz):
@@ -444,7 +445,18 @@ def _record_channel(conn, name, result, now):
              if result.failed else "")
 
 
-def _notify(cfg, run_id, labels, caps, fetched_at):
+def _tracker_labels(groups):
+    """The labels of the groups pinned to a feed with `~source_id`.
+
+    A pinned feed publishes one entry per thing it tracks, not several outlets'
+    write-ups of one event, so `notify.pick()` must not cluster these groups.
+    Two pinned feeds listing the same thing under different titles are
+    therefore two messages.
+    """
+    return {g.label for g in groups if g.sources}
+
+
+def _notify(cfg, run_id, labels, caps, fetched_at, distinct=()):
     """Push the run's new stories to every enabled channel.
 
     Two levels of guard, and both are in the contract. The outer one keeps a
@@ -459,6 +471,9 @@ def _notify(cfg, run_id, labels, caps, fetched_at):
     row, and `advanced.request_interval_ms` is a number chosen for feeds - two
     seconds is over Telegram's ~20-a-minute group limit, and a 429 ends the
     channel for the cycle.
+
+    `distinct` is the set of labels sent without clustering - see
+    `_tracker_labels()`. Their headlines are not embedded either.
     """
     channels = [c for c in cfg.enabled_channels() if c in SENDERS]
     if not channels:
@@ -475,13 +490,14 @@ def _notify(cfg, run_id, labels, caps, fetched_at):
     try:
         conn = store.open_db(cfg.get("storage.data_dir", "output"))
         rows = _rows_to_send(cfg, conn, run_id, fetched_at, tz)
-        vectors = _vectors(cfg, rows, labels)
+        vectors = _vectors(cfg, rows,
+                           [label for label in labels if label not in distinct])
 
         plans = {}
         for name in channels:
             try:
                 groups = _plan_channel(conn, cfg, name, rows, labels, caps,
-                                       vectors)
+                                       vectors, distinct)
             except Exception:
                 log.exception("channel %s failed; the page and the other "
                               "channels are unaffected", name)
@@ -627,7 +643,7 @@ def crawl(cfg):
         default_cap = cfg.get("report.max_per_group", 0)
         _notify(cfg, run_id, [g.label for g in groups],
                 {g.label: (g.cap if g.cap is not None else default_cap)
-                 for g in groups}, fetched_at)
+                 for g in groups}, fetched_at, _tracker_labels(groups))
     else:
         # `_publish` already logged the traceback. Without this line the cycle
         # would go on to ping the heartbeat and claim it succeeded, which is

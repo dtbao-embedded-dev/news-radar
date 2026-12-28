@@ -16,6 +16,20 @@ one makes the file and the tags disagree.
 
 ## Unreleased
 
+## v0.4.1 - 2026-12-28
+
+### Fixes
+
+- **notify**: a keyword group pinned with `~source_id` is no longer clustered,
+  by shared words or by headline vectors. A release tracker titles its entries
+  `<Model> - <Vendor>`, so two models of one vendor looked like one event and
+  only the first was sent: `Claude Sonnet 5.6` was dropped behind
+  `Claude Opus 5.6`, and `GPT-6.2 Cyber` behind `GPT-Ada`. Every other group
+  clusters as before. **A deployment that runs the tracker group on its own
+  should also set `rank.max_age_days: 7` and `@0` on that group**: the tracker
+  lists some models more than a day after their release date, and at `1` those
+  never pass the age cut (19 of 60 entries between 2026-12-07 and 12-28).
+
 ## v0.4.0 - 2026-12-04
 
 ### Added

@@ -24,7 +24,8 @@
 # A group with a `~source_id` line takes items from that fixed feed only, and
 # is never sent to the search templates. With a `=> Label` it may have no term
 # and no regex at all: then every entry of the feed belongs to it. The AI Model
-# Release group is the worked example.
+# Release group is the worked example. Its entries are never clustered: each one
+# is its own message, however alike two titles are.
 #
 # Matching folds case and Vietnamese diacritics, so "dien tu" matches
 # "Dien tu" and "Điện tử". A /regex/ is applied to the original title.

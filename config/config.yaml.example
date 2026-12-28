@@ -150,7 +150,11 @@ feeds:
   # vakati only sees what OpenRouter serves; Simon Willison posts ~1 a week.
   # About 3 entries a day, up to 10 on a busy one - the group's @10 cap.
   # Dates are day-level (12:00 UTC), so with max_age_days: 1 an entry stays
-  # for one rolling day after its noon.
+  # for one rolling day after its noon - and a model Opper lists later than
+  # that is never reported. Measured 2026-12-28: 19 of 60 entries were lost
+  # this way. A deployment that runs this group alone should set
+  # `rank.max_age_days: 7` and give the group `@0`; an entry already sent is
+  # not sent again. The shipped 1 is for the news groups beside it.
   - id: opper_releases
     name: Opper Model Releases
     url: https://opper.ai/model-releases/rss.xml

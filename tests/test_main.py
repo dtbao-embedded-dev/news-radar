@@ -281,6 +281,30 @@ eq("a search template id is not a feed it can be pinned to",
        "feeds": [], "search_templates": [{"id": "opper_releases", "url": "{kw}"}]}),
        [_pin])), 1)
 
+# --- a pinned group is a tracker: _notify() sends its entries unclustered ---
+
+eq("only a group with a ~source_id counts as a tracker",
+   mod._tracker_labels([_pin, _plain]), {"AI Model Release"})
+
+path = tempfile.mkdtemp(prefix="news-radar-main-")
+db = store.open_db(path)
+rid = store.start_run(db, NOW)
+store.save(db, rid, {"AI Model Release": [
+    story("Claude Opus 5.6 \u2014 Anthropic"),
+    story("Claude Sonnet 5.6 \u2014 Anthropic")]}, NOW)
+db.close()
+SENT = []
+mod.SENDERS.update(telegram=recording_sender())
+try:
+    mod._notify(cfgmod.Config(dict(SIMILAR_ON, similar={"enabled": False},
+                                   storage={"data_dir": path})),
+                rid, ["AI Model Release"], {"AI Model Release": 0}, NOW,
+                mod._tracker_labels([_pin]))
+finally:
+    mod.SENDERS.clear()
+    mod.SENDERS.update(real_senders)
+eq("two models of one vendor are two messages", [len(k) for k in SENT], [2])
+
 # --------------------------------------------------------------------------
 
 if FAILURES:

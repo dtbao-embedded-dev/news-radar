@@ -212,7 +212,7 @@ def cluster(rows, vectors=None, threshold=None):
 
 
 def pick(rows_by_label, labels, keys=None, caps=None, vectors=None,
-         threshold=None):
+         threshold=None, distinct=()):
     """`{label: [row]}` -> `[(label, [row])]` in the keyword file's own order.
 
     Five jobs, all of which decide what a channel is even shown:
@@ -256,6 +256,12 @@ def pick(rows_by_label, labels, keys=None, caps=None, vectors=None,
     `vectors` and `threshold` go straight to `cluster()`; absent, the word
     overlap is the only rule, as it always was.
 
+    `distinct` names the groups `cluster()` must leave alone, because every row
+    in them is already its own event. A release tracker's entries are one per
+    model, titled `<Model> - <Vendor>`, and two models of one vendor share most
+    of so short a title: clustered, `Claude Sonnet 5.6` was a write-up of
+    `Claude Opus 5.6` and was never sent.
+
     That last job is the one place a message deliberately diverges from the
     page. The page is browsed by topic, so a story belonging to two topics
     belongs in both sections; a message is read top to bottom once, so the
@@ -272,7 +278,11 @@ def pick(rows_by_label, labels, keys=None, caps=None, vectors=None,
     out = []
     seen = set()
     for label in labels:
-        groups = cluster(rows_by_label.get(label) or [], vectors, threshold)
+        rows = rows_by_label.get(label) or []
+        if label in distinct:
+            groups = [[row] for row in rows]
+        else:
+            groups = cluster(rows, vectors, threshold)
 
         cap = (caps or {}).get(label)
         if cap:

@@ -275,6 +275,42 @@ eq("the cap buys events, not write-ups",
     for r in rs], ["b0", "o0"])
 
 
+# --- pick: a tracker's entries are never one event --------------------------
+
+# Real entries of the Opper feed, 2026-12-21. Two models of one vendor share
+# most of a five-word title, so the word rule alone calls these one event and
+# Sonnet was never sent. The cosine rule did the same to GPT-6.2 Cyber (0.805
+# against GPT-Ada); the vectors below are stand-ins at 1.0.
+RELEASES = [row("Claude Opus 5.6 \u2014 Anthropic", "opus"),
+            row("Claude Sonnet 5.6 \u2014 Anthropic", "sonnet"),
+            row("GPT-Ada \u2014 OpenAI", "ada"),
+            row("GPT-6.2 Cyber \u2014 OpenAI", "cyber")]
+SAME = {"ada": [1.0, 0.0], "cyber": [1.0, 0.0]}
+
+
+def released(**kwargs):
+    return [r["dedup_key"] for _, rs in notify.pick(
+        {"Releases": RELEASES}, ["Releases"], vectors=SAME, threshold=0.75,
+        **kwargs) for r in rs]
+
+
+eq("clustering swallows two of four releases when the group is not distinct",
+   released(), ["opus", "ada"])
+eq("a distinct group sends every entry",
+   released(distinct={"Releases"}), ["opus", "sonnet", "ada", "cyber"])
+eq("an unsent sibling still goes out after the first one was sent",
+   released(distinct={"Releases"}, keys={"sonnet", "cyber"}),
+   ["sonnet", "cyber"])
+eq("the cap then counts entries",
+   released(distinct={"Releases"}, caps={"Releases": 3}),
+   ["opus", "sonnet", "ada"])
+eq("another group in the same message still clusters",
+   [r["dedup_key"] for _, rs in notify.pick(
+       {"Releases": RELEASES, "AI": mixed}, ["Releases", "AI"],
+       distinct={"Releases"}) for r in rs],
+   ["opus", "sonnet", "ada", "cyber", "b0", "o0", "o1"])
+
+
 # --- pick: @n is the day's budget, not the cycle's -------------------------
 
 # The rows arrive best-first, so the cap is the day's top n. What makes it a

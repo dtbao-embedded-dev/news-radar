@@ -16,6 +16,8 @@ one makes the file and the tags disagree.
 
 ## Unreleased
 
+## v0.4.1 - 2026-12-28
+
 ### Fixes
 
 - **notify**: a keyword group pinned with `~source_id` is no longer clustered,

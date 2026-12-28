@@ -579,6 +579,26 @@ eq("writing nothing writes nothing", mod.save_summaries(conn, {}), 0)
 conn.close()
 
 
+# --- reported_titles: what a channel was told, by the source that said it ---
+
+conn = mod.open_db(tempfile.mkdtemp(prefix="news-radar-store-"))
+run = mod.start_run(conn, NOW)
+pair = [new_item("Kimi K3.2 Flash (moonshotai)", "https://e.invalid/k", "vakati", NOW),
+        new_item("Kimi beats a benchmark", "https://e.invalid/n", "hn", NOW),
+        new_item("Hy4.1 flash", "https://e.invalid/h", "models_dev", NOW)]
+mod.save(conn, run, {"R": [Story(item=i, source_ids=(i.source_id,), labels=("R",),
+                                 published_at=NOW, score=0.5) for i in pair]}, NOW)
+trackers = ["vakati", "models_dev"]
+eq("nothing sent, nothing told", mod.reported_titles(conn, "telegram", trackers), [])
+mod.mark_reported(conn, [dedup_key(pair[0]), dedup_key(pair[1])], "telegram", NOW)
+eq("only what this channel was sent, and only from the named sources",
+   mod.reported_titles(conn, "telegram", trackers), ["Kimi K3.2 Flash (moonshotai)"])
+eq("another channel was told nothing",
+   mod.reported_titles(conn, "discord", trackers), [])
+eq("no source is no query", mod.reported_titles(conn, "telegram", []), [])
+conn.close()
+
+
 # --------------------------------------------------------------------------
 
 if FAILURES:

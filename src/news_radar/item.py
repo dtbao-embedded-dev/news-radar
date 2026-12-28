@@ -19,7 +19,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 __all__ = [
     "NewsItem", "new_item", "dedup_key", "key_for_title", "title_key",
-    "canonicalise_url", "strip_html", "fold", "EXCERPT_MAX",
+    "canonicalise_url", "strip_html", "fold", "model_name", "EXCERPT_MAX",
 ]
 
 # How much of a feed's own description survives into the store. Feeds are wildly
@@ -72,6 +72,34 @@ _PUBLISHER_SUFFIX = re.compile(r"\s+[-|–—]\s+(?:(?!\s[-|–—]\s).){2,50}$"
 # likely to be part of the title as it is to be a byline - so the suffix stays
 # and the two spellings keep separate keys.
 _SUFFIX_MIN_WORDS = 5
+
+
+# How a release tracker decorates a model's name, one shape per tracker:
+# `Kimi K3.2 Flash — Moonshot` (Opper), `MagicPath: Juice 1 (juice)` (vakati,
+# from OpenRouter) and plain `Juice 1` (models.dev). The bracket must be all
+# lowercase and hold a letter, which is what a vendor slug or `(free)` looks
+# like and what `(1214)` and `(Persistent)`, both part of a name, do not.
+_VENDOR_TAIL = re.compile(r"\s+[–—]\s+[^–—]+$")
+_VENDOR_HEAD = re.compile(r"^[^:]{2,30}:\s+")
+_SLUG_TAIL = re.compile(r"(?:\s*\((?=[^)]*[a-z])[a-z0-9._/~-]+\))+$")
+_NOT_NAME = re.compile(r"[\W_]+", re.UNICODE)
+
+
+def model_name(title):
+    """The model a tracker entry is about: its name with nothing around it.
+
+    Two trackers never agree on a vendor's name (`Moonshot`, `moonshotai`) or on
+    a separator (`35B A3B`, `35B-A3B`), so both are dropped and what is left is
+    compared exactly. That is the point: `Opus 5.6` and `Sonnet 5.6` share most
+    of a title and must stay two models. A tracker that names a model
+    differently (`Amazon Ergo`, `Ergo 1.0`) is not recognised as the same one.
+
+    For release trackers only. On a headline it would cut real words.
+    """
+    name = _VENDOR_TAIL.sub("", title or "")
+    name = _SLUG_TAIL.sub("", name)
+    name = _VENDOR_HEAD.sub("", name)
+    return _NOT_NAME.sub("", fold(name))
 
 
 def strip_html(text):

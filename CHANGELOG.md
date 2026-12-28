@@ -16,6 +16,26 @@ one makes the file and the tags disagree.
 
 ## Unreleased
 
+## v0.5.0 - 2026-12-28
+
+### Features
+
+- **sources**: the `AI Model Release` group reads two more trackers beside
+  Opper: `models_dev` (`https://models.dev/rss.xml`, an open-source database
+  where every listing is a commit) and `vakati_releases`
+  (`https://vakati-tech.ai/new-models/feed.xml`, new OpenRouter listings). Opper
+  alone had 14 of the 19 models OpenRouter added between 2026-12-07 and 12-28;
+  the three together have all 19, plus models from ByteDance, SenseTime and
+  StepFun that neither Opper nor OpenRouter lists. **Deployments must add both
+  feeds to their own `config.yaml` and `~models_dev` / `~vakati_releases` to the
+  group in their own `frequency_words.txt`.**
+- **notify**: in a group pinned with `~source_id`, a model listed by several
+  trackers is sent once. Rows are matched on the model's name without its vendor
+  or punctuation, so `Kimi K3.2 Flash — Moonshot`, `Kimi K3.2 Flash
+  (moonshotai)` and `Kimi K3.2 Flash` are one message, also when the second
+  tracker lists it days later. A tracker that gives a model a different name
+  still causes a second message.
+
 ## v0.4.1 - 2026-12-28
 
 ### Fixes

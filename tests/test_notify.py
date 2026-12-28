@@ -294,21 +294,49 @@ def released(**kwargs):
         **kwargs) for r in rs]
 
 
-eq("clustering swallows two of four releases when the group is not distinct",
+eq("clustering swallows two of four releases when the group is not a tracker",
    released(), ["opus", "ada"])
-eq("a distinct group sends every entry",
-   released(distinct={"Releases"}), ["opus", "sonnet", "ada", "cyber"])
+eq("a tracker group sends every model",
+   released(trackers={"Releases": ()}), ["opus", "sonnet", "ada", "cyber"])
 eq("an unsent sibling still goes out after the first one was sent",
-   released(distinct={"Releases"}, keys={"sonnet", "cyber"}),
+   released(trackers={"Releases": ()}, keys={"sonnet", "cyber"}),
    ["sonnet", "cyber"])
-eq("the cap then counts entries",
-   released(distinct={"Releases"}, caps={"Releases": 3}),
+eq("the cap then counts models",
+   released(trackers={"Releases": ()}, caps={"Releases": 3}),
    ["opus", "sonnet", "ada"])
 eq("another group in the same message still clusters",
    [r["dedup_key"] for _, rs in notify.pick(
        {"Releases": RELEASES, "AI": mixed}, ["Releases", "AI"],
-       distinct={"Releases"}) for r in rs],
+       trackers={"Releases": ()}) for r in rs],
    ["opus", "sonnet", "ada", "cyber", "b0", "o0", "o1"])
+
+
+# --- pick: one model listed by several trackers is one message -------------
+
+LISTED = {"R": [row("Kimi K3.2 Flash \u2014 Moonshot", "k-opper"),
+                row("Kimi K3.2 Flash (moonshotai)", "k-vakati"),
+                row("Hy4.1 flash (tencent)", "h-vakati"),
+                row("Hy4.1 flash", "h-dev")]}
+
+
+def listed(keys=None, sent=(), caps=None):
+    return [r["dedup_key"] for _, rs in notify.pick(
+        LISTED, ["R"], keys, caps, trackers={"R": sent}) for r in rs]
+
+
+eq("three spellings, one message per model, the best row of each",
+   listed(), ["k-opper", "h-vakati"])
+eq("a second tracker listing a model already sent says nothing",
+   listed(keys={"k-vakati", "h-vakati", "h-dev"}), ["h-vakati"])
+# The first listing can leave the age window while the second is still in it,
+# so the row that was sent is not always there to be compared with.
+eq("...even when the row that was sent is no longer in the window",
+   listed(keys={"k-opper", "k-vakati", "h-vakati", "h-dev"},
+          sent={"kimik32flash"}), ["h-vakati"])
+eq("a model already sent still spends its slot",
+   listed(keys={"k-vakati", "h-vakati", "h-dev"}, caps={"R": 1}), [])
+eq("report.mode current re-sends, sent names or not",
+   listed(keys=None, sent={"kimik32flash"}), ["k-opper", "h-vakati"])
 
 
 # --- pick: @n is the day's budget, not the cycle's -------------------------

@@ -16,6 +16,8 @@ one makes the file and the tags disagree.
 
 ## Unreleased
 
+## v0.5.0 - 2026-12-28
+
 ### Features
 
 - **sources**: the `AI Model Release` group reads two more trackers beside

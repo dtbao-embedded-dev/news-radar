@@ -7,7 +7,7 @@
 > architecture -> data -> interface -> behavior -> rule (then adr/).
 > Confidence per doc: 🟢 confirmed | 🟡 inferred (verify) | 🔴 gap (needs a human).
 
-_Generated 2026-12-04 - 21 durable doc(s)._
+_Generated 2026-12-28 - 21 durable doc(s)._
 
 ## State (transient)
 
@@ -19,7 +19,7 @@ _Generated 2026-12-04 - 21 durable doc(s)._
 
 ## What works
 
-### AI Model Release comes from one source (2026-12-04, unreleased)
+### AI Model Release comes from one source (2026-12-04, v0.4.0, live)
 
 The group is pinned to the Opper model-release tracker (`opper_releases`)
 with the new `~source_id` keyword line, and takes every entry of it - no
@@ -27,9 +27,10 @@ term, no regex, no search query. Chosen by measuring four live trackers
 against 15 probe models: Opper listed 12 on their release day, llm-releases.com
 6 (missed MiniMax M4, GLM-5.4, Qwen4). Shipped config + template on the live
 feeds: the group kept 10 stories, all from `opper_releases`, 0 from any other
-source; searches 26 -> 24, cycle 35 requests. 18/18 test files pass. Not yet
-on the homelab - its `config.yaml` and `frequency_words.txt` are local and
-need the feed and the group by hand. See [[news-sources]]. 🟢
+source; searches 26 -> 24, cycle 35 requests. 18/18 test files pass.
+Live on the homelab since 2026-12-04 16:20: first cycle fetched 60 tracker
+entries and kept 10 in the group, every one from `opper_releases`. See
+[[news-sources]]. 🟢
 
 
 ### Messages cluster on headline meaning (2026-10-08, v0.3.0, live)
@@ -1211,18 +1212,49 @@ the ops layer and the summary - and the whole thing is reachable at
 
 ## Current focus
 
-**AI Model Release from exactly one source - built, unreleased, not deployed
-(2026-12-04).** New keyword line `~source_id` pins a group to fixed feeds
-(filter rejects other sources; `build_urls()` skips the group;
-`_unknown_pinned_sources()` logs an ERROR + cycle problem when the id is not
-an enabled feed). The group is now `~opper_releases` / `@10` /
-`=> AI Model Release`, fed by `https://opper.ai/model-releases/rss.xml`.
-**Next:** deploy to the homelab - add the `opper_releases` feed to its
-`config.yaml` and replace the group body in its `frequency_words.txt` (both
-gitignored, back them up first), restart, and confirm the first cycle logs
-`opper_releases` with items and no `pinned to source` error. Watch whether
-image/audio/robotics models (FLUX, Fish Audio, Alpamayo) are wanted; a `!`
-line or a regex on the group would narrow it.
+**Homelab narrowed to AI Model Release alone since 2026-12-12 14:17 (ICT).**
+The operator wants only new-model releases, so the homelab
+`config/frequency_words.txt` now holds that one group (`~opper_releases` /
+`@10`) plus `[GLOBAL_FILTER]`; the other twelve groups are in
+`frequency_words.txt.bak-20261212` beside it. Config only - no code change, no
+release; the repo's `config/frequency_words.txt` still ships all thirteen.
+`--check` clean; first cycle after the restart: 0 search requests (the only
+group is pinned), 60 Opper items matched, 3 kept, all `[opper_releases]`.
+Between 12-05 and 12-12 the group had already been 10/10 Opper entries, all
+real releases. A minute later (14:18) the homelab `config/config.yaml` was
+narrowed to match: every feed but `opper_releases` and both search templates
+(`google_news_en`, `hn_algolia`) set `enabled: false` - backup
+`config.yaml.bak-20261212`. `--check` clean; next cycle fetched 60 items from
+1 source in 0.5 s (was 2,580 from 11 in 8.3 s), 0 templates, 0 failures - so
+the `r_embedded` 404 is no longer seen. Opper is now a single point of
+failure: if it stops, nothing arrives and nothing says so beyond
+`opper_releases ... [failed]` in the log.
+
+**v0.4.0 live on the homelab since 2026-12-04 16:20 (ICT) - AI Model Release
+from exactly one source.** New keyword line `~source_id` pins a group to fixed
+feeds (filter rejects other sources; `build_urls()` skips the group;
+`_unknown_pinned_sources()` logs an ERROR + cycle problem when the id is not an
+enabled feed). The group is `~opper_releases` / `@10` / `=> AI Model Release`,
+fed by `https://opper.ai/model-releases/rss.xml`. Deployed by hand: image
+pulled and `up -d` first, then the homelab `config.yaml` (feed added) and
+`frequency_words.txt` (group body replaced) patched - backups
+`*.bak-20261204161748` - `--check` clean, crawl restarted. First cycle:
+`opper_releases 60 item(s)`, the group kept 10, all `[opper_releases]`, no
+`pinned` error.
+
+Seen during the deploy, not caused by it:
+- **The day's cap hid most Opper stories on 12-04 only.** `notify.pick()` caps
+  against the whole day's rows, and the morning's regex-era `AI Model Release`
+  rows (HN, Google News, 0.60-0.79) outrank the tracker's 0.56-0.70. Clears at
+  the next local day; nothing was changed in the store.
+- **`ollama` was recreated by the `up -d`**: `cpus: 2` sat in the homelab
+  compose file since 10-09 but had never been applied to the container.
+- **The summary pin `apodex/apodex-1.1-mini:free` answers 404 again**; the
+  `:free` fallback (`~recursive/flint-latest:free`) wrote every summary, at
+  ~2.5-5.5 min a cycle. Re-pin it.
+- **`r_embedded` answered HTTP 404** in both cycles watched.
+- The log line `search feeds: N item(s) from 13 group(s) x 2 template(s)`
+  still counts the pinned group, so it reads as 26 requests; 24 are sent.
 
 **Summary pin moved to `apodex/apodex-1.1-mini:free` on the homelab
 (2026-10-09 09:40).** OpenRouter withdrew `inclusionai/ling-3.0-flash-sante:free`
@@ -2701,6 +2733,18 @@ previous fortnight (first date each listed it):
 | `vakati-tech.ai/new-models/feed.xml` | 50 / 52 days | 10 of 15 | OpenRouter listings only - no open-weights model OpenRouter does not serve (Molmo, MedGemma) |
 | `simonwillison.net/tags/llm-release.atom` | 30 / 127 days | 2 of 15 | ~1 a week, and mixes `llm-*` plugin releases in |
 
+Re-measured 2026-12-28 on the live homelab, entries dated 12-07..12-25: 🟢
+
+- **It lists late.** 19 of 60 entries never passed `max_age_days: 1`, so they
+  were listed more than 24 h after their 12:00 UTC release date (every cycle
+  read 60 entries, matched 60 and kept at most 8 of `@10`, which leaves only
+  the age cut). How late is not measured.
+- **Coverage.** Of 19 new models OpenRouter listed since 12-07, Opper had 14.
+  Missing: Hy4.1 flash (Tencent), SubQ Savant 1.5, Nex-IC, Juice 1, Toolcall
+  Fast. Also missing, outside OpenRouter: Seed 2.2 Turbo (ByteDance),
+  SenseNova 6.9 Flash. No Anthropic, OpenAI, Google, Meta, Mistral, DeepSeek or
+  Moonshot model on that list was missing.
+
 Before this the group was two headline regexes over every source; they
 caught write-ups of a launch (mostly `google_news_en`) and missed any title
 without a version or a release verb. 🟢
@@ -3141,6 +3185,13 @@ carry the template's id and be rejected. A `~source_id` that names no enabled
 fixed feed is reported by `__main__._unknown_pinned_sources()` as an ERROR
 and a cycle problem every cycle (search template ids do not count). 🟢
 
+A pinned group is never clustered, so each entry is its own message - see
+[[similar]]. A deployment that runs a tracker group **alone** wants
+`rank.max_age_days: 7` and `@0`: at `1` an entry the tracker lists more than a
+day after its release date is never reported, and over a week's window `@10` is
+spent by entries already sent. `max_age_days` is global, so beside news groups
+it stays at `1` and the late entries are lost. 🟢
+
 The **first plain term** of a group is the group's *primary term*: it is what gets
 substituted into the search templates. Later plain terms widen the local match but
 generate no extra requests.
@@ -3360,7 +3411,7 @@ chain it drives.
   it is asked.
 
 ### [interface] Notification Channels - Telegram and Discord  [confirmed]
-*`interface/notify-channels.md` - Every public signature of the notify layer, the exact contract with the Telegram Bot API and a Discord webhook, and how a run decides what to send. - status: active - source: src/news_radar/ops.py, src/news_radar/notify/__init__.py, src/news_radar/notify/telegram.py, src/news_radar/notify/discord.py, src/news_radar/__main__.py, src/news_radar/fetch/http.py - keywords: alert, Health, ALERT_AFTER, stamp, TIME_FMT, NO_TIME, published_at, timestamp, telegram, sendMessage, bot token, chat_id, discord, webhook, content, 429, retry_after, Retry-After, rate limit, NOTIFY_INTERVAL_MS, one message per story, message format, 4096, 2000, messages, pick, cluster, caps, daily cap, budget, jaccard, near-duplicate, vectors, threshold, similar, clip, SendResult, report.mode, incremental, current, daily, seen set*
+*`interface/notify-channels.md` - Every public signature of the notify layer, the exact contract with the Telegram Bot API and a Discord webhook, and how a run decides what to send. - status: active - source: src/news_radar/ops.py, src/news_radar/notify/__init__.py, src/news_radar/notify/telegram.py, src/news_radar/notify/discord.py, src/news_radar/__main__.py, src/news_radar/fetch/http.py - keywords: distinct, _tracker_labels, pinned group, alert, Health, ALERT_AFTER, stamp, TIME_FMT, NO_TIME, published_at, timestamp, telegram, sendMessage, bot token, chat_id, discord, webhook, content, 429, retry_after, Retry-After, rate limit, NOTIFY_INTERVAL_MS, one message per story, message format, 4096, 2000, messages, pick, cluster, caps, daily cap, budget, jaccard, near-duplicate, vectors, threshold, similar, clip, SendResult, report.mode, incremental, current, daily, seen set*
 
 # Notification Channels - Telegram and Discord
 
@@ -3386,7 +3437,7 @@ with nothing installed and nothing configured.
 | Signature | Returns | Notes |
 |-----------|---------|-------|
 | `cluster(rows, vectors=None, threshold=None)` | `[[row]]` | Near-duplicate headlines about one event, grouped. Best-first in and out; a selection step, never an identity one. `vectors` (`{dedup_key: unit vector}`) adds a cosine link, never removes one - see [[similar]] |
-| `pick(rows_by_label, labels, keys=None, caps=None, vectors=None, threshold=None)` | `[(label, [row])]` | Group order, one message per event, the day's `@n` budget, the seen-set diff, and one appearance per story. Empty groups dropped |
+| `pick(rows_by_label, labels, keys=None, caps=None, vectors=None, threshold=None, distinct=())` | `[(label, [row])]` | Group order, one message per event, the day's `@n` budget, the seen-set diff, and one appearance per story. Empty groups dropped. Labels in `distinct` - the pinned groups, from `__main__._tracker_labels()` - are not clustered, see [[similar]] |
 | `messages(blocks, limit)` | `[(text, keys)]` | `blocks` is `[(header, [(line, key)])]`. **One message per story**, header included, each text under `limit` |
 | `clip(text, limit=TITLE_MAX)` | `str` | Ellipsis when it had to cut |
 | `stamp(moment, tz)` | `str` | `published_at` as `TIME_FMT` (`%H:%M %d/%m`), or `NO_TIME` (`--`) |
@@ -4742,6 +4793,17 @@ crawl container through the compose network gave 0.860 for the measured pair in
 
 The homelab cannot reach the DGX (`172.16.0.194`), so the model has to run on
 the homelab itself.
+
+## Pinned groups are left out (v0.4.1)
+
+**A pinned group is never clustered.** `__main__._tracker_labels()` passes every
+group with a `~source_id` as `distinct`, and `pick()` makes each of its rows its
+own event. A tracker's entries are one per model and titled `<Model> - <Vendor>`,
+so the word rule joined `Claude Opus 5.6` with `Claude Sonnet 5.6` (3 of 5 words)
+and the cosine rule joined `GPT-Ada` with `GPT-6.2 Cyber` (0.805). Replayed over
+the live feed on 2026-12-28, 62 titles made 45 clusters; `similar` off still
+made 50. Two pinned feeds listing one model under different titles are two
+messages. 🟢 Their headlines are not embedded either.
 
 ## Known limits
 

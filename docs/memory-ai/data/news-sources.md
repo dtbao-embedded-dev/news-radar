@@ -3,10 +3,10 @@ title: News Sources and Search Paths
 category: data
 purpose: Every source news-radar pulls from - the fixed feed list, the keyword-driven search URL templates, and what each one returns.
 status: active
-updated: 2026-12-04
+updated: 2026-12-28
 source: config/config.yaml.example, src/news_radar/fetch/feeds.py, src/news_radar/fetch/search.py
 confidence: confirmed
-verified_at: 2026-12-04
+verified_at: 2026-12-28
 keywords: sources, feeds, opper_releases, opper, model releases, RSS, Atom, match_excerpt, gh_trending, openai, huggingface, esp_idf_releases, cnx_esp32, hnrss, lobste.rs, hackaday, lwn, reddit, vnexpress, genk, tinhte, google news rss, hn algolia, search url, user-agent
 order: 1
 ---
@@ -55,6 +55,18 @@ previous fortnight (first date each listed it):
 | `llm-releases.com/feed.xml` | 60 / 11 days | 6 of 15 | Missed MiniMax M4, GLM-5.4, Qwen4; GPT-6.2 dated 12-01; one entry per size (T-Decision x5), plus deprecations and pricing notes |
 | `vakati-tech.ai/new-models/feed.xml` | 50 / 52 days | 10 of 15 | OpenRouter listings only - no open-weights model OpenRouter does not serve (Molmo, MedGemma) |
 | `simonwillison.net/tags/llm-release.atom` | 30 / 127 days | 2 of 15 | ~1 a week, and mixes `llm-*` plugin releases in |
+
+Re-measured 2026-12-28 on the live homelab, entries dated 12-07..12-25: 🟢
+
+- **It lists late.** 19 of 60 entries never passed `max_age_days: 1`, so they
+  were listed more than 24 h after their 12:00 UTC release date (every cycle
+  read 60 entries, matched 60 and kept at most 8 of `@10`, which leaves only
+  the age cut). How late is not measured.
+- **Coverage.** Of 19 new models OpenRouter listed since 12-07, Opper had 14.
+  Missing: Hy4.1 flash (Tencent), SubQ Savant 1.5, Nex-IC, Juice 1, Toolcall
+  Fast. Also missing, outside OpenRouter: Seed 2.2 Turbo (ByteDance),
+  SenseNova 6.9 Flash. No Anthropic, OpenAI, Google, Meta, Mistral, DeepSeek or
+  Moonshot model on that list was missing.
 
 Before this the group was two headline regexes over every source; they
 caught write-ups of a launch (mostly `google_news_en`) and missed any title

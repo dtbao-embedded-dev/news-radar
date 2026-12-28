@@ -3,7 +3,7 @@ title: Headline Vectors - similar.py
 category: interface
 purpose: The embeddings client that lets notify.cluster() join headlines saying the same thing in different words, its OpenAI-compatible contract, the measured model and threshold, and the rule that it can only ever add a cluster link and never cost a cycle.
 status: active
-updated: 2026-10-08
+updated: 2026-12-28
 source: src/news_radar/similar.py, src/news_radar/notify/__init__.py, src/news_radar/__main__.py, src/news_radar/config.py, docker/docker-compose.yml
 confidence: confirmed
 keywords: similar, embed, vectors, embeddings, /v1/embeddings, all-minilm, all-MiniLM-L6-v2, cosine, threshold, similar.enabled, similar.api_url, similar.model, similar.threshold, similar.timeout_s, ollama, sidecar, profile similar, cluster, paraphrase, near-duplicate, _vectors
@@ -86,6 +86,17 @@ crawl container through the compose network gave 0.860 for the measured pair in
 
 The homelab cannot reach the DGX (`172.16.0.194`), so the model has to run on
 the homelab itself.
+
+## Pinned groups are left out (v0.4.1)
+
+**A pinned group is never clustered.** `__main__._tracker_labels()` passes every
+group with a `~source_id` as `distinct`, and `pick()` makes each of its rows its
+own event. A tracker's entries are one per model and titled `<Model> - <Vendor>`,
+so the word rule joined `Claude Opus 5.6` with `Claude Sonnet 5.6` (3 of 5 words)
+and the cosine rule joined `GPT-Ada` with `GPT-6.2 Cyber` (0.805). Replayed over
+the live feed on 2026-12-28, 62 titles made 45 clusters; `similar` off still
+made 50. Two pinned feeds listing one model under different titles are two
+messages. 🟢 Their headlines are not embedded either.
 
 ## Known limits
 

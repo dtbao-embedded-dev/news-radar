@@ -1228,12 +1228,20 @@ and `@0` (config, backups `*.bak-20261228`). First cycle: 12 kept, the 7 missing
 from the last week sent on both channels, the 5 already sent not repeated.
 Entries older than 7 days were not sent back.
 
+**Summary pin moved to `particle-ai/particle-1:free` on the homelab (2026-12-28
+15:23).** `apodex-1.1-mini:free` answered 404 again, and 19 cycles since 12-12 had
+no summary at all. Eleven `:free` models measured from inside the crawl container
+on the 20 newest Opper entries: `particle-1` **20/20 in 33 s** (8/8 in 20 s, 3/3
+in 12 s), `intellect-4` 20/20 in 50 s, `nemotron-3.5-lightning` 20/20 in 55 s but
+it invents features, `nemotron-3.5-super-vl` 20/20 in 63 s. `glm-5.3` and both
+`gemma-4` 429, `nemotron-3-ultra` 404, `lfm-3-1.7b` empty, `flint-latest` no answer
+in 70 s. Homelab `config/config.yaml` only (backup `config.yaml.bak-20261228-model`).
+If this pin is withdrawn too, the fallback asks `intellect-4` first.
+
 Open, not started:
 - **Opper itself misses models** (Hy4.1 flash, Seed 2.2 Turbo, SubQ Savant 1.5,
   Nex-IC - see [[news-sources]]). Candidate second source: the `vakati-tech` feed;
   it needs same-model dedup across two title formats. The operator's call.
-- **The summary pin `apodex/apodex-1.1-mini:free` answers 404**; the fallback
-  wrote 5 of 5 in 41 s. 18 cycles since 12-12 had no summary at all. Re-pin it.
 - The shipped template keeps `max_age_days: 1`, because the key is global and the
   news groups need it, so a deployment with all groups still loses late entries.
 

@@ -19,6 +19,13 @@ _Generated 2026-12-28 - 21 durable doc(s)._
 
 ## What works
 
+### A pinned group sends every entry (2026-12-28, v0.4.1, live)
+
+Groups pinned with `~source_id` skip clustering, so two models of one vendor are
+two messages. With `max_age_days: 7` and `@0` on the homelab, the live feed plus
+the live sent-list gave 7 sends; `@10` gave 5, and the old clustering gave 3, so
+all three changes were needed. 18/18 test files pass. See [[similar]]. 🟢
+
 ### AI Model Release comes from one source (2026-12-04, v0.4.0, live)
 
 The group is pinned to the Opper model-release tracker (`opper_releases`)
@@ -1211,6 +1218,24 @@ the ops layer and the summary - and the whole thing is reachable at
 > What is being worked on right now. Read first every session; rewrite when the focus shifts. Transient - not a durable fact.
 
 ## Current focus
+
+**v0.4.1 live on the homelab since 2026-12-28 15:18 (ICT) - every Opper entry
+is sent.** An audit found 23 of the feed's 60 entries (dated 12-07..12-25) had
+never been sent: 19 fell to `max_age_days: 1` because Opper listed them more than
+a day late, 4 were clustered into another model of the same vendor. Pinned groups
+are no longer clustered (code), and the homelab now has `rank.max_age_days: 7`
+and `@0` (config, backups `*.bak-20261228`). First cycle: 12 kept, the 7 missing
+from the last week sent on both channels, the 5 already sent not repeated.
+Entries older than 7 days were not sent back.
+
+Open, not started:
+- **Opper itself misses models** (Hy4.1 flash, Seed 2.2 Turbo, SubQ Savant 1.5,
+  Nex-IC - see [[news-sources]]). Candidate second source: the `vakati-tech` feed;
+  it needs same-model dedup across two title formats. The operator's call.
+- **The summary pin `apodex/apodex-1.1-mini:free` answers 404**; the fallback
+  wrote 5 of 5 in 41 s. 18 cycles since 12-12 had no summary at all. Re-pin it.
+- The shipped template keeps `max_age_days: 1`, because the key is global and the
+  news groups need it, so a deployment with all groups still loses late entries.
 
 **Homelab narrowed to AI Model Release alone since 2026-12-12 14:17 (ICT).**
 The operator wants only new-model releases, so the homelab

@@ -137,11 +137,14 @@ feeds:
     enabled: true
     rank_weight: 0.9
 
-  # The one source of the AI Model Release group: Opper's model-release
-  # tracker, one entry per model, dated the day it shipped, titled
-  # `<Model> - <Vendor>`. The keyword file pins the group to this id with
-  # `~opper_releases`, so renaming the id here empties that group - the
-  # crawl logs an error naming it rather than going quiet.
+  # The three sources of the AI Model Release group are this feed and the two
+  # below it. Each lists one entry per model, and a model listed by more than
+  # one is sent once. The keyword file pins the group to these ids with
+  # `~<id>` lines, so renaming one here cuts it off - the crawl logs an error
+  # naming it rather than going quiet.
+  #
+  # Opper's tracker is the widest: it covers image, audio, video and robotics
+  # models too. Dated the day a model shipped, titled `<Model> - <Vendor>`.
   #
   # Chosen 2026-12-04 against llm-releases.com, vakati-tech (OpenRouter
   # listings) and Simon Willison's llm-release tag, over the same fortnight:
@@ -161,11 +164,33 @@ feeds:
     enabled: true
     rank_weight: 1.0
 
+  # The best-kept of the three: models.dev is an open-source database
+  # (github.com/anomalyco/models.dev, MIT) where every listing is a reviewable
+  # commit. Of 12 December 2026 releases, 10 were committed on the release day
+  # and the slowest 3 days after it. Mostly language models, including
+  # ByteDance, SenseTime and StepFun ones the other two miss. Titles are the
+  # bare model name; dates are midnight UTC.
+  - id: models_dev
+    name: models.dev
+    url: https://models.dev/rss.xml
+    enabled: true
+    rank_weight: 0.9
+
+  # New OpenRouter listings, so a model is here once it can be called, and
+  # never before. It matched OpenRouter's own list 48 of 48 on 2026-12-28.
+  # That list is a feed too (openrouter.ai/api/v1/models?use_rss=true), and is
+  # not used because it carries an entry per variant: (batch), (TEE), (free).
+  - id: vakati_releases
+    name: Vakati New Models
+    url: https://vakati-tech.ai/new-models/feed.xml
+    enabled: true
+    rank_weight: 0.8
+
 # Search feeds: {kw} is replaced by each keyword group's primary term.
 # Cost per run is len(searched groups) x len(enabled templates) - the shipped
-# keyword file's 12 searched groups (AI Model Release is pinned to its feed
+# keyword file's 12 searched groups (AI Model Release is pinned to its feeds
 # with `~` and never searched) and the 2 enabled below is 24 requests, on top
-# of the 11 enabled fixed feeds. Adding a keyword group costs 2 requests a
+# of the 13 enabled fixed feeds. Adding a keyword group costs 2 requests a
 # cycle and enabling a third template costs 12. Google News is the host that throttles
 # first, so count before doing either.
 search_templates:

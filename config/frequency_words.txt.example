@@ -24,8 +24,9 @@
 # A group with a `~source_id` line takes items from that fixed feed only, and
 # is never sent to the search templates. With a `=> Label` it may have no term
 # and no regex at all: then every entry of the feed belongs to it. The AI Model
-# Release group is the worked example. Its entries are never clustered: each one
-# is its own message, however alike two titles are.
+# Release group is the worked example. Its entries are never clustered: each
+# model is its own message, however alike two titles are, and a model listed by
+# two of the pinned feeds is sent once.
 #
 # Matching folds case and Vietnamese diacritics, so "dien tu" matches
 # "Dien tu" and "Điện tử". A /regex/ is applied to the original title.
@@ -103,9 +104,11 @@ RISC-V
 => RISC-V
 
 # New models, which is a different question from news about AI - and it is
-# taken from ONE source, the Opper model-release tracker (`opper_releases` in
-# config.yaml), which already did the finding: one entry per model, dated the
-# day it shipped, from every major lab.
+# taken from three model-release trackers and nowhere else (`opper_releases`,
+# `models_dev` and `vakati_releases` in config.yaml), which already did the
+# finding: one entry per model, from every major lab. Opper alone listed 14 of
+# 19 models OpenRouter added between 2026-12-07 and 12-28; the three together
+# listed all 19, and four from ByteDance, SenseTime and StepFun besides.
 #
 # It replaced two headline regexes run over every source (a versioned model
 # name, and a release verb beside a model word). Those caught write-ups of a
@@ -116,15 +119,17 @@ RISC-V
 # llm-releases.com missed MiniMax M4, GLM-5.4 and Qwen4 and dated GPT-6.2 two
 # weeks late.
 #
-# `~opper_releases` pins the group to that feed: an item from any other
-# source never joins it, and the search templates do not query for it.
-# With no plain term and no regex, every entry of the feed is a match.
+# Each `~<id>` pins the group to that feed: an item from any other source
+# never joins it, and the search templates do not query for it. With no plain
+# term and no regex, every entry of the feeds is a match.
 #
 # It sits ahead of every vendor group and of AI: a Qwen4 release is in the
 # Qwen group too, and `notify.pick()` sends it under the first, where the
 # heading says what actually happened. The same launch reported by a news
 # site now lands in its vendor group instead.
 ~opper_releases
+~models_dev
+~vakati_releases
 @10
 => AI Model Release
 

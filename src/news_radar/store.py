@@ -29,7 +29,7 @@ __all__ = [
     "StoreError", "SCHEMA_VERSION", "DB_NAME", "open_db", "to_db", "from_db",
     "unsummarised", "save_summaries",
     "start_run", "finish_run", "save", "day_matches", "run_matches",
-    "unreported", "mark_reported", "backup", "prune",
+    "unreported", "reported_titles", "mark_reported", "backup", "prune",
 ]
 
 log = logging.getLogger("news_radar.store")
@@ -404,6 +404,25 @@ def unreported(conn, dedup_keys, channel):
         "SELECT dedup_key FROM reported WHERE channel=? AND dedup_key IN ({})"
         .format(placeholders), [channel] + keys)}
     return [k for k in keys if k not in sent]
+
+
+def reported_titles(conn, channel, source_ids):
+    """Every title this channel was sent that one of `source_ids` carried.
+
+    `unreported()` answers for the rows of one window. This answers for all the
+    store still holds, which `notify.pick()` needs for a release tracker: two
+    trackers date one model days apart, so the listing that was sent can leave
+    the window while the other tracker's is still in it.
+    """
+    ids = list(source_ids)
+    if not ids:
+        return []
+    return [r["title"] for r in conn.execute(
+        "SELECT DISTINCT i.title FROM reported p"
+        " JOIN items i ON i.dedup_key = p.dedup_key"
+        " JOIN item_sources s ON s.dedup_key = p.dedup_key"
+        " WHERE p.channel=? AND s.source_id IN ({}) ORDER BY i.title"
+        .format(",".join("?" * len(ids))), [channel] + ids)]
 
 
 def mark_reported(conn, dedup_keys, channel, when):

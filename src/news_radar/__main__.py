@@ -31,6 +31,7 @@ from .config import (
 from .fetch.http import Fetcher
 from .fetch.search import read_all_sources
 from .filter import select
+from .item import model_name
 from .keywords import KeywordError, parse as parse_keywords
 from .rank import collapse, rank_groups
 from . import notify, ops, render, similar, store, summarize
@@ -383,7 +384,7 @@ def _vectors(cfg, rows, labels):
 
 
 def _plan_channel(conn, cfg, name, rows, labels, caps, vectors=None,
-                  distinct=()):
+                  trackers=None):
     """One channel's message plan: the seen-set diff, then `notify.pick()`.
 
     On the calling thread, because it reads the store and a SQLite connection
@@ -397,8 +398,11 @@ def _plan_channel(conn, cfg, name, rows, labels, caps, vectors=None,
         every = [row["dedup_key"] for label in labels
                  for row in rows.get(label) or []]
         keys = set(store.unreported(conn, every, name))
+    told = {label: {model_name(title) for title in
+                    store.reported_titles(conn, name, sources)}
+            for label, sources in (trackers or {}).items()}
     return notify.pick(rows, labels, keys, caps, vectors,
-                       cfg.get("similar.threshold"), distinct)
+                       cfg.get("similar.threshold"), told)
 
 
 def _send_side_by_side(cfg, plans, tz):
@@ -445,18 +449,17 @@ def _record_channel(conn, name, result, now):
              if result.failed else "")
 
 
-def _tracker_labels(groups):
-    """The labels of the groups pinned to a feed with `~source_id`.
+def _trackers(groups):
+    """`{label: [source_id, ...]}` of the groups pinned with `~source_id`.
 
-    A pinned feed publishes one entry per thing it tracks, not several outlets'
-    write-ups of one event, so `notify.pick()` must not cluster these groups.
-    Two pinned feeds listing the same thing under different titles are
-    therefore two messages.
+    A pinned feed publishes one entry per model, not several outlets' write-ups
+    of one event, so `notify.pick()` tells these groups' rows apart by model
+    name instead of clustering their headlines.
     """
-    return {g.label for g in groups if g.sources}
+    return {g.label: list(g.sources) for g in groups if g.sources}
 
 
-def _notify(cfg, run_id, labels, caps, fetched_at, distinct=()):
+def _notify(cfg, run_id, labels, caps, fetched_at, trackers=None):
     """Push the run's new stories to every enabled channel.
 
     Two levels of guard, and both are in the contract. The outer one keeps a
@@ -472,8 +475,8 @@ def _notify(cfg, run_id, labels, caps, fetched_at, distinct=()):
     seconds is over Telegram's ~20-a-minute group limit, and a 429 ends the
     channel for the cycle.
 
-    `distinct` is the set of labels sent without clustering - see
-    `_tracker_labels()`. Their headlines are not embedded either.
+    `trackers` is `_trackers()`: the groups sent one message per model rather
+    than one per cluster. Their headlines are not embedded either.
     """
     channels = [c for c in cfg.enabled_channels() if c in SENDERS]
     if not channels:
@@ -491,13 +494,14 @@ def _notify(cfg, run_id, labels, caps, fetched_at, distinct=()):
         conn = store.open_db(cfg.get("storage.data_dir", "output"))
         rows = _rows_to_send(cfg, conn, run_id, fetched_at, tz)
         vectors = _vectors(cfg, rows,
-                           [label for label in labels if label not in distinct])
+                           [label for label in labels
+                            if label not in (trackers or {})])
 
         plans = {}
         for name in channels:
             try:
                 groups = _plan_channel(conn, cfg, name, rows, labels, caps,
-                                       vectors, distinct)
+                                       vectors, trackers)
             except Exception:
                 log.exception("channel %s failed; the page and the other "
                               "channels are unaffected", name)
@@ -643,7 +647,7 @@ def crawl(cfg):
         default_cap = cfg.get("report.max_per_group", 0)
         _notify(cfg, run_id, [g.label for g in groups],
                 {g.label: (g.cap if g.cap is not None else default_cap)
-                 for g in groups}, fetched_at, _tracker_labels(groups))
+                 for g in groups}, fetched_at, _trackers(groups))
     else:
         # `_publish` already logged the traceback. Without this line the cycle
         # would go on to ping the heartbeat and claim it succeeded, which is

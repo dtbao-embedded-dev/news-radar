@@ -284,7 +284,7 @@ eq("a search template id is not a feed it can be pinned to",
 # --- a pinned group is a tracker: _notify() sends its entries unclustered ---
 
 eq("only a group with a ~source_id counts as a tracker",
-   mod._tracker_labels([_pin, _plain]), {"AI Model Release"})
+   mod._trackers([_pin, _plain]), {"AI Model Release": ["opper_releases"]})
 
 path = tempfile.mkdtemp(prefix="news-radar-main-")
 db = store.open_db(path)
@@ -299,11 +299,38 @@ try:
     mod._notify(cfgmod.Config(dict(SIMILAR_ON, similar={"enabled": False},
                                    storage={"data_dir": path})),
                 rid, ["AI Model Release"], {"AI Model Release": 0}, NOW,
-                mod._tracker_labels([_pin]))
+                mod._trackers([_pin]))
 finally:
     mod.SENDERS.clear()
     mod.SENDERS.update(real_senders)
 eq("two models of one vendor are two messages", [len(k) for k in SENT], [2])
+
+# A later cycle: a second tracker lists Opus under its own spelling, and the
+# first tracker's row is not in this run any more.
+from news_radar.item import new_item as _new  # noqa: E402
+
+_two = KeywordGroup(primary="AI Model Release", label="AI Model Release",
+                    sources=["hn", "vakati"])
+later = [Story(item=_new(t, "https://example.com/" + t, "vakati", NOW, published_at=NOW),
+               source_ids=("vakati",), labels=("AI Model Release",),
+               published_at=NOW, score=0.5)
+         for t in ("Claude Opus 5.6 (anthropic)", "Hy4.1 flash (tencent)")]
+db = store.open_db(path)
+rid = store.start_run(db, NOW + dt.timedelta(days=5))
+store.save(db, rid, {"AI Model Release": later}, NOW)
+db.close()
+SENT = []
+mod.SENDERS.update(telegram=recording_sender())
+try:
+    mod._notify(cfgmod.Config(dict(SIMILAR_ON, similar={"enabled": False},
+                                   storage={"data_dir": path})),
+                rid, ["AI Model Release"], {"AI Model Release": 0}, NOW,
+                mod._trackers([_two]))
+finally:
+    mod.SENDERS.clear()
+    mod.SENDERS.update(real_senders)
+eq("a model one tracker already sent is not sent again by another",
+   SENT, [(dedup_key(later[1].item),)])
 
 # --------------------------------------------------------------------------
 

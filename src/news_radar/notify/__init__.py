@@ -34,7 +34,7 @@ import logging
 
 from dataclasses import dataclass, field
 
-from ..item import title_key
+from ..item import model_name, title_key
 
 __all__ = ["SendResult", "pick", "cluster", "messages", "clip", "stamp", "TITLE_MAX",
            "TIME_FMT", "NO_TIME", "UTC", "NOTIFY_INTERVAL_MS"]
@@ -212,7 +212,7 @@ def cluster(rows, vectors=None, threshold=None):
 
 
 def pick(rows_by_label, labels, keys=None, caps=None, vectors=None,
-         threshold=None, distinct=()):
+         threshold=None, trackers=None):
     """`{label: [row]}` -> `[(label, [row])]` in the keyword file's own order.
 
     Five jobs, all of which decide what a channel is even shown:
@@ -256,11 +256,12 @@ def pick(rows_by_label, labels, keys=None, caps=None, vectors=None,
     `vectors` and `threshold` go straight to `cluster()`; absent, the word
     overlap is the only rule, as it always was.
 
-    `distinct` names the groups `cluster()` must leave alone, because every row
-    in them is already its own event. A release tracker's entries are one per
-    model, titled `<Model> - <Vendor>`, and two models of one vendor share most
-    of so short a title: clustered, `Claude Sonnet 5.6` was a write-up of
-    `Claude Opus 5.6` and was never sent.
+    `trackers` is `{label: model names already sent}` for the groups fed by
+    release trackers. Those are never clustered: two models of one vendor share
+    most of a short title, and `Claude Sonnet 5.6` was once taken for a write-up
+    of `Claude Opus 5.6` and never sent. Their event is the model instead - rows
+    whose `model_name()` is equal are one message, and a name already sent is
+    not sent again under another tracker's spelling.
 
     That last job is the one place a message deliberately diverges from the
     page. The page is browsed by topic, so a story belonging to two topics
@@ -279,10 +280,14 @@ def pick(rows_by_label, labels, keys=None, caps=None, vectors=None,
     seen = set()
     for label in labels:
         rows = rows_by_label.get(label) or []
-        if label in distinct:
-            groups = [[row] for row in rows]
-        else:
+        told = (trackers or {}).get(label)
+        if told is None:
             groups = cluster(rows, vectors, threshold)
+        else:
+            by_model = {}
+            for row in rows:
+                by_model.setdefault(model_name(row["title"]), []).append(row)
+            groups = list(by_model.values())
 
         cap = (caps or {}).get(label)
         if cap:
@@ -302,7 +307,8 @@ def pick(rows_by_label, labels, keys=None, caps=None, vectors=None,
             # next member is promoted in its place, and the reader gets the
             # same story again under a different headline.
             groups = [members for members in groups
-                      if all(row["dedup_key"] in keys for row in members)]
+                      if all(row["dedup_key"] in keys for row in members)
+                      and not (told and model_name(members[0]["title"]) in told)]
 
         kept = []
         for members in groups:

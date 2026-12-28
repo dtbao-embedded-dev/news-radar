@@ -3,10 +3,10 @@ title: Config Keys, Keyword File and Environment
 category: interface
 purpose: Every key in config.yaml, the frequency_words.txt syntax, and every environment variable news-radar reads.
 status: active
-updated: 2026-12-04
+updated: 2026-12-28
 source: src/news_radar/config.py, src/news_radar/keywords.py, config/config.yaml.example, config/frequency_words.txt.example, src/news_radar/summarize.py
 confidence: confirmed
-verified_at: 2026-12-04
+verified_at: 2026-12-28
 keywords: config.yaml, ~source_id, pinned group, opper_releases, match_excerpt, max_age_days, when:1d, today only, STM32, AI Model Release, NEWS_RADAR_HOME, NEWS_RADAR_VERSION, NEWS_RADAR_HTTP_PORT, WATCHTOWER_POLL_INTERVAL, ops, heartbeat_url, site_url, site_check_url, backup_dir, backup_keep, retention_days, ai, ai.enabled, ai.api_url, similar, similar.enabled, similar.api_url, similar.model, similar.threshold, similar.timeout_s, ai.model, max_per_run, OPENAI_API_KEY, frequency_words.txt, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, DISCORD_WEBHOOK_URL, TZ, NEWS_RADAR_CONFIG, schedule.interval_minutes, report.html, rank weights, GLOBAL_FILTER
 order: 1
 ---
@@ -139,6 +139,13 @@ Search templates skip a pinned group, because every hit they returned would
 carry the template's id and be rejected. A `~source_id` that names no enabled
 fixed feed is reported by `__main__._unknown_pinned_sources()` as an ERROR
 and a cycle problem every cycle (search template ids do not count). 🟢
+
+A pinned group is never clustered, so each entry is its own message - see
+[[similar]]. A deployment that runs a tracker group **alone** wants
+`rank.max_age_days: 7` and `@0`: at `1` an entry the tracker lists more than a
+day after its release date is never reported, and over a week's window `@10` is
+spent by entries already sent. `max_age_days` is global, so beside news groups
+it stays at `1` and the late entries are lost. 🟢
 
 The **first plain term** of a group is the group's *primary term*: it is what gets
 substituted into the search templates. Later plain terms widen the local match but

@@ -7,7 +7,7 @@
 > architecture -> data -> interface -> behavior -> rule (then adr/).
 > Confidence per doc: 🟢 confirmed | 🟡 inferred (verify) | 🔴 gap (needs a human).
 
-_Generated 2026-12-12 - 21 durable doc(s)._
+_Generated 2026-12-28 - 21 durable doc(s)._
 
 ## State (transient)
 
@@ -2733,6 +2733,18 @@ previous fortnight (first date each listed it):
 | `vakati-tech.ai/new-models/feed.xml` | 50 / 52 days | 10 of 15 | OpenRouter listings only - no open-weights model OpenRouter does not serve (Molmo, MedGemma) |
 | `simonwillison.net/tags/llm-release.atom` | 30 / 127 days | 2 of 15 | ~1 a week, and mixes `llm-*` plugin releases in |
 
+Re-measured 2026-12-28 on the live homelab, entries dated 12-07..12-25: 🟢
+
+- **It lists late.** 19 of 60 entries never passed `max_age_days: 1`, so they
+  were listed more than 24 h after their 12:00 UTC release date (every cycle
+  read 60 entries, matched 60 and kept at most 8 of `@10`, which leaves only
+  the age cut). How late is not measured.
+- **Coverage.** Of 19 new models OpenRouter listed since 12-07, Opper had 14.
+  Missing: Hy4.1 flash (Tencent), SubQ Savant 1.5, Nex-IC, Juice 1, Toolcall
+  Fast. Also missing, outside OpenRouter: Seed 2.2 Turbo (ByteDance),
+  SenseNova 6.9 Flash. No Anthropic, OpenAI, Google, Meta, Mistral, DeepSeek or
+  Moonshot model on that list was missing.
+
 Before this the group was two headline regexes over every source; they
 caught write-ups of a launch (mostly `google_news_en`) and missed any title
 without a version or a release verb. 🟢
@@ -3173,6 +3185,13 @@ carry the template's id and be rejected. A `~source_id` that names no enabled
 fixed feed is reported by `__main__._unknown_pinned_sources()` as an ERROR
 and a cycle problem every cycle (search template ids do not count). 🟢
 
+A pinned group is never clustered, so each entry is its own message - see
+[[similar]]. A deployment that runs a tracker group **alone** wants
+`rank.max_age_days: 7` and `@0`: at `1` an entry the tracker lists more than a
+day after its release date is never reported, and over a week's window `@10` is
+spent by entries already sent. `max_age_days` is global, so beside news groups
+it stays at `1` and the late entries are lost. 🟢
+
 The **first plain term** of a group is the group's *primary term*: it is what gets
 substituted into the search templates. Later plain terms widen the local match but
 generate no extra requests.
@@ -3392,7 +3411,7 @@ chain it drives.
   it is asked.
 
 ### [interface] Notification Channels - Telegram and Discord  [confirmed]
-*`interface/notify-channels.md` - Every public signature of the notify layer, the exact contract with the Telegram Bot API and a Discord webhook, and how a run decides what to send. - status: active - source: src/news_radar/ops.py, src/news_radar/notify/__init__.py, src/news_radar/notify/telegram.py, src/news_radar/notify/discord.py, src/news_radar/__main__.py, src/news_radar/fetch/http.py - keywords: alert, Health, ALERT_AFTER, stamp, TIME_FMT, NO_TIME, published_at, timestamp, telegram, sendMessage, bot token, chat_id, discord, webhook, content, 429, retry_after, Retry-After, rate limit, NOTIFY_INTERVAL_MS, one message per story, message format, 4096, 2000, messages, pick, cluster, caps, daily cap, budget, jaccard, near-duplicate, vectors, threshold, similar, clip, SendResult, report.mode, incremental, current, daily, seen set*
+*`interface/notify-channels.md` - Every public signature of the notify layer, the exact contract with the Telegram Bot API and a Discord webhook, and how a run decides what to send. - status: active - source: src/news_radar/ops.py, src/news_radar/notify/__init__.py, src/news_radar/notify/telegram.py, src/news_radar/notify/discord.py, src/news_radar/__main__.py, src/news_radar/fetch/http.py - keywords: distinct, _tracker_labels, pinned group, alert, Health, ALERT_AFTER, stamp, TIME_FMT, NO_TIME, published_at, timestamp, telegram, sendMessage, bot token, chat_id, discord, webhook, content, 429, retry_after, Retry-After, rate limit, NOTIFY_INTERVAL_MS, one message per story, message format, 4096, 2000, messages, pick, cluster, caps, daily cap, budget, jaccard, near-duplicate, vectors, threshold, similar, clip, SendResult, report.mode, incremental, current, daily, seen set*
 
 # Notification Channels - Telegram and Discord
 
@@ -3418,7 +3437,7 @@ with nothing installed and nothing configured.
 | Signature | Returns | Notes |
 |-----------|---------|-------|
 | `cluster(rows, vectors=None, threshold=None)` | `[[row]]` | Near-duplicate headlines about one event, grouped. Best-first in and out; a selection step, never an identity one. `vectors` (`{dedup_key: unit vector}`) adds a cosine link, never removes one - see [[similar]] |
-| `pick(rows_by_label, labels, keys=None, caps=None, vectors=None, threshold=None)` | `[(label, [row])]` | Group order, one message per event, the day's `@n` budget, the seen-set diff, and one appearance per story. Empty groups dropped |
+| `pick(rows_by_label, labels, keys=None, caps=None, vectors=None, threshold=None, distinct=())` | `[(label, [row])]` | Group order, one message per event, the day's `@n` budget, the seen-set diff, and one appearance per story. Empty groups dropped. Labels in `distinct` - the pinned groups, from `__main__._tracker_labels()` - are not clustered, see [[similar]] |
 | `messages(blocks, limit)` | `[(text, keys)]` | `blocks` is `[(header, [(line, key)])]`. **One message per story**, header included, each text under `limit` |
 | `clip(text, limit=TITLE_MAX)` | `str` | Ellipsis when it had to cut |
 | `stamp(moment, tz)` | `str` | `published_at` as `TIME_FMT` (`%H:%M %d/%m`), or `NO_TIME` (`--`) |
@@ -4774,6 +4793,17 @@ crawl container through the compose network gave 0.860 for the measured pair in
 
 The homelab cannot reach the DGX (`172.16.0.194`), so the model has to run on
 the homelab itself.
+
+## Pinned groups are left out (v0.4.1)
+
+**A pinned group is never clustered.** `__main__._tracker_labels()` passes every
+group with a `~source_id` as `distinct`, and `pick()` makes each of its rows its
+own event. A tracker's entries are one per model and titled `<Model> - <Vendor>`,
+so the word rule joined `Claude Opus 5.6` with `Claude Sonnet 5.6` (3 of 5 words)
+and the cosine rule joined `GPT-Ada` with `GPT-6.2 Cyber` (0.805). Replayed over
+the live feed on 2026-12-28, 62 titles made 45 clusters; `similar` off still
+made 50. Two pinned feeds listing one model under different titles are two
+messages. 🟢 Their headlines are not embedded either.
 
 ## Known limits
 
